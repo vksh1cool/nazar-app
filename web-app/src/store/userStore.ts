@@ -1,0 +1,97 @@
+// User state management with Zustand
+
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import type { User, TrustedContact } from '../types';
+import { generateId } from '../utils/helpers';
+
+interface UserState {
+  // State
+  user: User | null;
+  isAuthenticated: boolean;
+
+  // Actions
+  setUser: (user: User) => void;
+  updateUser: (updates: Partial<User>) => void;
+  logout: () => void;
+  addTrustedContact: (contact: Omit<TrustedContact, 'id' | 'addedAt'>) => void;
+  removeTrustedContact: (id: string) => void;
+  verifyContact: (id: string) => void;
+  addPoints: (points: number) => void;
+}
+
+export const useUserStore = create<UserState>()(
+  persist(
+    (set, get) => ({
+      // Initial state
+      user: null,
+      isAuthenticated: false,
+
+      // Actions
+      setUser: (user) => set({ user, isAuthenticated: true }),
+
+      updateUser: (updates) => {
+        set((state) => ({
+          user: state.user ? { ...state.user, ...updates } : null,
+        }));
+      },
+
+      logout: () => set({ user: null, isAuthenticated: false }),
+
+      addTrustedContact: (contactData) => {
+        const contact: TrustedContact = {
+          ...contactData,
+          id: generateId(),
+          addedAt: Date.now(),
+        };
+
+        set((state) => ({
+          user: state.user
+            ? {
+                ...state.user,
+                trustedContacts: [...state.user.trustedContacts, contact],
+              }
+            : null,
+        }));
+      },
+
+      removeTrustedContact: (id) => {
+        set((state) => ({
+          user: state.user
+            ? {
+                ...state.user,
+                trustedContacts: state.user.trustedContacts.filter((c) => c.id !== id),
+              }
+            : null,
+        }));
+      },
+
+      verifyContact: (id) => {
+        set((state) => ({
+          user: state.user
+            ? {
+                ...state.user,
+                trustedContacts: state.user.trustedContacts.map((c) =>
+                  c.id === id ? { ...c, verified: true } : c
+                ),
+              }
+            : null,
+        }));
+      },
+
+      addPoints: (points) => {
+        set((state) => ({
+          user: state.user
+            ? {
+                ...state.user,
+                points: state.user.points + points,
+              }
+            : null,
+        }));
+      },
+    }),
+    {
+      name: 'nazar-user-storage',
+    }
+  )
+);

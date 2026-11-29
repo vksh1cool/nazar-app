@@ -108,6 +108,6 @@ export default defineConfig({
     }
   },
   optimizeDeps: {
-    include: ['react', 'react-dom', 'zustand', '@tanstack/react-query']
+    include: ['react', 'react-dom', 'zustand']
   }
 });

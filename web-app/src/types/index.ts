@@ -1,0 +1,101 @@
+// Core type definitions for Nazar
+
+export type ReportType = 'pothole' | 'garbage' | 'jam';
+export type ReportStatus = 'unverified' | 'verified' | 'in-progress' | 'resolved';
+export type UserRole = 'citizen' | 'officer' | 'worker' | 'admin';
+
+export interface Coordinates {
+  lat: number;
+  lng: number;
+}
+
+export interface Location extends Coordinates {
+  accuracy: number;
+  address?: string;
+}
+
+export interface Report {
+  id: string;
+  type: ReportType;
+  location: Location;
+  imageUrl: string;
+  imageHash: string;
+  description?: string;
+  status: ReportStatus;
+  confirmations: number;
+  confirmedBy: string[];
+  reportedBy: string;
+  timestamp: number;
+  ward?: string;
+  municipalBody?: string;
+}
+
+export interface User {
+  id: string;
+  role: UserRole;
+  name?: string;
+  phone?: string;
+  trustedContacts: TrustedContact[];
+  points: number;
+  ward?: string;
+  verificationCode?: string;
+}
+
+export interface TrustedContact {
+  id: string;
+  name: string;
+  phone: string;
+  priority: number;
+  verified: boolean;
+  addedAt: number;
+}
+
+export interface SOSEvent {
+  id: string;
+  triggeredAt: number;
+  triggeredBy: 'button' | 'widget' | 'shake';
+  canceled: boolean;
+  canceledAt?: number;
+  location: Location;
+  contactsNotified: string[];
+  liveSessionId?: string;
+}
+
+export interface LiveSession {
+  id: string;
+  userId: string;
+  startedAt: number;
+  expiresAt: number;
+  active: boolean;
+  locations: Array<{
+    lat: number;
+    lng: number;
+    accuracy: number;
+    timestamp: number;
+    battery: number;
+  }>;
+}
+
+export interface JamData {
+  id: string;
+  location: Location;
+  affectedUsers: number;
+  avgSpeed: number;
+  severity: 'low' | 'medium' | 'high';
+  detectedAt: number;
+  estimatedClearTime?: number;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  username: string;
+  points: number;
+  reportsCount: number;
+}
+
+export interface VoiceAlert {
+  distance: number;
+  side: 'left' | 'right' | 'center';
+  type: ReportType;
+  text: string;
+}
