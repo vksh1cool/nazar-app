@@ -1,0 +1,27 @@
+{
+  "name": "Auto-test SOS Flow",
+  "description": "Automatically runs SOS flow tests after any changes to SOS-related files",
+  "trigger": "after_file_save",
+  "conditions": {
+    "file_patterns": [
+      "**/SOS*.tsx",
+      "**/SOS*.ts",
+      "**/sos*.service.ts",
+      "**/emergency*.ts",
+      "**/sms*.service.ts",
+      "**/siren*.service.ts"
+    ]
+  },
+  "actions": [
+    {
+      "type": "run_command",
+      "command": "npm run test:sos",
+      "working_directory": "web-app"
+    },
+    {
+      "type": "notify",
+      "message": "SOS tests completed. Check results above."
+    }
+  ],
+  "prompt": "After running SOS tests, analyze the results. If any tests failed:\n1. Identify the failure reason\n2. Suggest a fix\n3. Ask if I should apply the fix\n\nIf all tests passed, confirm that the SOS flow is working correctly."
+}
