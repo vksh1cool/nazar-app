@@ -18,8 +18,9 @@ export const MAP_CONFIG = {
 };
 
 export const REPORT_CONFIG = {
-  maxImageSize: 500 * 1024, // 500KB
-  imageQuality: 0.8,
+  // Kept small: images travel through the persisted offline outbox (localStorage).
+  maxImageSize: 200 * 1024, // 200KB
+  maxImageDimension: 1280, // px, longest edge
   maxDescriptionLength: 500,
   rateLimit: {
     maxReports: 5,

@@ -17,86 +17,72 @@ export function calculateHash(data: string | Uint8Array): string {
   return hash.sha256().update(data).digest('hex');
 }
 
-/**
- * Compress image to target size
- */
-export async function compressImage(
-  file: File,
-  maxSizeKB: number = 500,
-  quality: number = 0.8
-): Promise<Blob> {
+export interface CompressOptions {
+  /** Longest edge in pixels. */
+  maxDimension?: number;
+  /** Target upper bound for the encoded JPEG. */
+  maxBytes?: number;
+  initialQuality?: number;
+  minQuality?: number;
+}
+
+function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-
-    img.onload = () => {
-      // Calculate new dimensions (max 1920x1080)
-      let { width, height } = img;
-      const maxWidth = 1920;
-      const maxHeight = 1080;
-
-      if (width > maxWidth || height > maxHeight) {
-        const ratio = Math.min(maxWidth / width, maxHeight / height);
-        width *= ratio;
-        height *= ratio;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-      ctx?.drawImage(img, 0, 0, width, height);
-
-      canvas.toBlob(
-        (blob) => {
-          if (!blob) {
-            reject(new Error('Failed to compress image'));
-            return;
-          }
-
-          // If still too large, reduce quality
-          if (blob.size > maxSizeKB * 1024 && quality > 0.3) {
-            compressImage(file, maxSizeKB, quality - 0.1).then(resolve).catch(reject);
-          } else {
-            resolve(blob);
-          }
-        },
-        'image/jpeg',
-        quality
-      );
-    };
-
-    img.onerror = () => reject(new Error('Failed to load image'));
-    img.src = URL.createObjectURL(file);
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not read that image'));
+    img.src = src;
   });
 }
 
+function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error('Image encoding failed'))),
+      'image/jpeg',
+      quality
+    )
+  );
+}
+
 /**
- * Strip EXIF metadata from image
+ * Downscale and re-encode a photo as JPEG.
+ *
+ * Re-encoding through a canvas also strips all EXIF metadata (including the
+ * GPS position and device details embedded by phone cameras). The image is
+ * decoded once and only the encode step is repeated while lowering quality.
  */
-export async function stripExif(blob: Blob): Promise<Blob> {
-  // Simple approach: re-encode through canvas (removes all metadata)
-  return new Promise((resolve, reject) => {
-    const img = new Image();
+export async function compressImage(file: Blob, options: CompressOptions = {}): Promise<Blob> {
+  const { maxDimension = 1280, maxBytes = 200 * 1024, initialQuality = 0.82, minQuality = 0.4 } = options;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImage(url);
+    const scale = Math.min(1, maxDimension / Math.max(img.naturalWidth, img.naturalHeight));
     const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
     const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas is not supported');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx?.drawImage(img, 0, 0);
+    let quality = initialQuality;
+    let blob = await canvasToBlob(canvas, quality);
+    while (blob.size > maxBytes && quality - 0.1 >= minQuality) {
+      quality -= 0.1;
+      blob = await canvasToBlob(canvas, quality);
+    }
+    return blob;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
-      canvas.toBlob(
-        (newBlob) => {
-          if (newBlob) resolve(newBlob);
-          else reject(new Error('Failed to strip EXIF'));
-        },
-        'image/jpeg',
-        0.9
-      );
-    };
-
-    img.onerror = () => reject(new Error('Failed to load image'));
-    img.src = URL.createObjectURL(blob);
+export function blobToDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(new Error('Could not read image data'));
+    reader.readAsDataURL(blob);
   });
 }
 
