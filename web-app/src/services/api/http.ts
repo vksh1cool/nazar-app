@@ -68,7 +68,10 @@ export class HttpClient {
   private async once<T>(path: string, method: string, options: RequestOptions): Promise<T> {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new NetworkError();
 
-    const url = new URL(path.replace(/^\//, ''), this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`);
+    const url = new URL(
+      path.replace(/^\//, ''),
+      this.baseUrl.endsWith('/') ? this.baseUrl : `${this.baseUrl}/`
+    );
     for (const [k, v] of Object.entries(options.query ?? {})) {
       if (v !== undefined) url.searchParams.set(k, String(v));
     }

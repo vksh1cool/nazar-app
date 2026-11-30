@@ -17,23 +17,11 @@
 //   background revalidation never makes the user's own edits flicker away.
 
 import type { Bounds, Coordinates, Report } from '../types';
-import {
-  type Cache,
-  DAY,
-  MINUTE,
-  MemoryCache,
-  PersistentCache,
-  QueryCache,
-  TieredCache,
-} from '../lib/cache';
+import { type Cache, DAY, MINUTE, MemoryCache, PersistentCache, QueryCache, TieredCache } from '../lib/cache';
 import { generateId } from '../utils/helpers';
 import { API_BASE_URL, DATA_SOURCE, REPORT_CONFIG } from '../utils/constants';
 import { isTransientError } from './api/http';
-import {
-  HttpReportsDataSource,
-  MockReportsDataSource,
-  type ReportsDataSource,
-} from './api/reports.source';
+import { HttpReportsDataSource, MockReportsDataSource, type ReportsDataSource } from './api/reports.source';
 
 export type NewReport = Omit<Report, 'id' | 'timestamp' | 'confirmations' | 'confirmedBy' | 'syncState'>;
 
@@ -115,7 +103,8 @@ export class ReportsRepository {
       { ttlMs: 2 * MINUTE, staleMs: DAY }
     );
     this.outboxStore =
-      options.outboxStore ?? new PersistentCache<Mutation[]>('outbox', { version: 1, defaultTtlMs: 30 * DAY });
+      options.outboxStore ??
+      new PersistentCache<Mutation[]>('outbox', { version: 1, defaultTtlMs: 30 * DAY });
     this.outbox = this.outboxStore.get('queue') ?? [];
 
     // Background (stale-while-revalidate) refreshes reach the UI through here.

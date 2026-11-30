@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { ReportsRepository, areaBounds, areaKeyFor, type Mutation, type NewReport } from './reports.repository';
+import {
+  ReportsRepository,
+  areaBounds,
+  areaKeyFor,
+  type Mutation,
+  type NewReport,
+} from './reports.repository';
 import type { ReportsDataSource } from './api/reports.source';
 import { NetworkError, ApiError } from './api/http';
 import { MemoryCache } from '../lib/cache';

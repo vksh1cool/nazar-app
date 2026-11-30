@@ -79,18 +79,23 @@ export const COLORS = {
 
 export const VOICE_TEMPLATES = {
   en: {
-    pothole: 'Pothole ahead in {distance} meters, {side} side. Slow down.',
-    garbage: 'Garbage pile in {distance} meters.',
-    jam: 'Traffic jam ahead. Use alternate route.',
+    pothole: 'Pothole {side} in {distance} meters. Slow down.',
+    garbage: 'Garbage pile {side} in {distance} meters.',
+    jam: 'Traffic jam ahead in {distance} meters. Consider an alternate route.',
     stillThere: 'Is this still there?',
   },
   hi: {
-    pothole: '{distance} meter aage, {side} side pothole hai. Dhire chalayen.',
-    garbage: '{distance} meter aage kachra hai.',
+    pothole: '{distance} meter aage, {side} pothole hai. Dhire chalayen.',
+    garbage: '{distance} meter aage, {side} kachra hai.',
     jam: 'Aage traffic jam hai. Dusra raasta istemal karein.',
     stillThere: 'Kya yeh abhi bhi hai?',
   },
 };
+
+export const VOICE_SIDE_PHRASES = {
+  en: { left: 'on the left', right: 'on the right', center: 'straight ahead' },
+  hi: { left: 'left side', right: 'right side', center: 'saamne' },
+} as const;
 
 /** 'mock' (default) uses the in-browser demo backend; 'http' talks to API_BASE_URL. */
 export const DATA_SOURCE: 'mock' | 'http' = import.meta.env.VITE_DATA_SOURCE === 'http' ? 'http' : 'mock';

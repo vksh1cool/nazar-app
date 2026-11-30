@@ -129,7 +129,9 @@ export function getNearbyReports(
  */
 export function initReportsSync(): () => void {
   const offReports = reportsRepository.subscribe((event) => useMapStore.getState().applyReportsEvent(event));
-  const offOutbox = reportsRepository.onOutboxChange((pending) => useMapStore.setState({ pendingSync: pending }));
+  const offOutbox = reportsRepository.onOutboxChange((pending) =>
+    useMapStore.setState({ pendingSync: pending })
+  );
   const stopAutoSync = reportsRepository.startAutoSync();
   return () => {
     offReports();

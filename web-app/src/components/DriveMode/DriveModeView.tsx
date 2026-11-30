@@ -1,84 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useMapStore } from '../../store/mapStore';
-import { locationService } from '../../services/location.service';
-import { speechService } from '../../services/speech.service';
-import { calculateDistance, calculateBearing, calculateSide } from '../../utils/geo';
-import { DRIVE_MODE_CONFIG } from '../../utils/constants';
-import type { Report, VoiceAlert } from '../../types';
+import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 
 export function DriveModeView() {
-  const { reports, userLocation, setUserLocation } = useMapStore();
-  const [speed, setSpeed] = useState(0);
-  const [nearbyReports, setNearbyReports] = useState<Report[]>([]);
-  const [alertedReports, setAlertedReports] = useState<Set<string>>(new Set());
-  const [lastAlert, setLastAlert] = useState<VoiceAlert | null>(null);
-
-  useEffect(() => {
-    // Watch user position
-    const unsubscribe = locationService.subscribe(
-      (location) => {
-        setUserLocation({ lat: location.lat, lng: location.lng });
-        setSpeed(location.speedKmh ?? 0);
-
-        // Find nearby reports
-        const nearby = reports.filter((report) => {
-          if (report.status !== 'verified') return false;
-          
-          const distance = calculateDistance(
-            { lat: location.lat, lng: location.lng },
-            { lat: report.location.lat, lng: report.location.lng }
-          );
-
-          return distance <= 200; // Within 200m
-        });
-
-        setNearbyReports(nearby);
-      },
-      (error) => {
-        console.error('Location error:', error);
-      }
-    );
-
-    return unsubscribe;
-  }, [reports, setUserLocation]);
-
-  useEffect(() => {
-    // Check for voice alerts
-    if (!userLocation || nearbyReports.length === 0) return;
-
-    for (const report of nearbyReports) {
-      if (alertedReports.has(report.id)) continue;
-
-      const distance = calculateDistance(
-        userLocation,
-        { lat: report.location.lat, lng: report.location.lng }
-      );
-
-      if (distance <= DRIVE_MODE_CONFIG.alertDistance) {
-        // Calculate side
-        const heading = 0; // TODO: Get actual heading from compass
-        const bearing = calculateBearing(
-          userLocation,
-          { lat: report.location.lat, lng: report.location.lng }
-        );
-        const side = calculateSide(heading, bearing);
-
-        // Generate and speak alert
-        const alert = speechService.generateAlert({
-          distance,
-          side,
-          type: report.type,
-        });
-
-        speechService.speak(alert).catch((err) => {
-          console.error('Speech error:', err);
-        });
-
-        setLastAlert(alert);
-        setAlertedReports((prev) => new Set([...prev, report.id]));
-      }
-    }
-  }, [userLocation, nearbyReports, alertedReports]);
+  const { speedKmh: speed, nearby, lastAlert, alertsGiven, location: userLocation } = useDriveAlerts();
+  const nearbyReports = nearby.map((h) => h.item);
+  const distanceById = new Map(nearby.map((h) => [h.item.id, h.distance]));
 
   return (
     <div className="relative w-full h-full bg-gray-900 text-white">
@@ -114,12 +39,7 @@ export function DriveModeView() {
         ) : (
           <div className="space-y-2">
             {nearbyReports.map((report) => {
-              const distance = userLocation
-                ? calculateDistance(
-                    userLocation,
-                    { lat: report.location.lat, lng: report.location.lng }
-                  )
-                : 0;
+              const distance = distanceById.get(report.id) ?? 0;
 
               return (
                 <div
@@ -167,7 +87,7 @@ export function DriveModeView() {
           </div>
           <div className="flex items-center justify-between space-x-4">
             <span className="text-gray-400">Alerts Given:</span>
-            <span className="font-bold">{alertedReports.size}</span>
+            <span className="font-bold">{alertsGiven}</span>
           </div>
           {userLocation && (
             <div className="flex items-center justify-between space-x-4 pt-2 border-t border-white/20">

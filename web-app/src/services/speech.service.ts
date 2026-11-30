@@ -1,71 +1,59 @@
-// Speech synthesis service for voice alerts
+// Speech synthesis service for Drive Mode voice alerts.
 
-import { VOICE_TEMPLATES } from '../utils/constants';
+import { VOICE_SIDE_PHRASES, VOICE_TEMPLATES } from '../utils/constants';
 import type { VoiceAlert } from '../types';
 
+export type VoiceLanguage = 'en' | 'hi';
+
+const LANG_TAGS: Record<VoiceLanguage, string> = { en: 'en-IN', hi: 'hi-IN' };
+
+/** Round spoken distances so alerts sound natural ("80 meters", not "83"). */
+function spokenDistance(meters: number): number {
+  if (meters < 20) return Math.max(5, Math.round(meters / 5) * 5);
+  return Math.round(meters / 10) * 10;
+}
+
 class SpeechService {
-  private synthesis: SpeechSynthesis;
-  private voice: SpeechSynthesisVoice | null = null;
-  private language: 'en' | 'hi' = 'en';
+  private readonly synthesis: SpeechSynthesis | null =
+    typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+  private voices: SpeechSynthesisVoice[] = [];
+  private language: VoiceLanguage = 'en';
 
   constructor() {
-    this.synthesis = window.speechSynthesis;
-    this.loadVoices();
-  }
-
-  /**
-   * Load available voices
-   */
-  private loadVoices(): void {
-    const setVoice = () => {
-      const voices = this.synthesis.getVoices();
-      
-      // Try to find Indian English voice
-      this.voice = voices.find(v => v.lang.startsWith('en-IN')) ||
-                   voices.find(v => v.lang.startsWith('en')) ||
-                   voices[0] ||
-                   null;
+    if (!this.synthesis) return;
+    const load = () => {
+      this.voices = this.synthesis?.getVoices() ?? [];
     };
-
-    setVoice();
-    
-    // Voices load asynchronously in some browsers
-    if (this.synthesis.onvoiceschanged !== undefined) {
-      this.synthesis.onvoiceschanged = setVoice;
-    }
+    load();
+    // Voices load asynchronously in Chrome.
+    this.synthesis.addEventListener?.('voiceschanged', load);
   }
 
-  /**
-   * Set language for voice alerts
-   */
-  setLanguage(lang: 'en' | 'hi'): void {
+  setLanguage(lang: VoiceLanguage): void {
     this.language = lang;
   }
 
-  /**
-   * Speak voice alert
-   */
+  getLanguage(): VoiceLanguage {
+    return this.language;
+  }
+
   speak(alert: VoiceAlert): Promise<void> {
     return new Promise((resolve, reject) => {
-      if (!('speechSynthesis' in window)) {
+      if (!this.synthesis) {
         reject(new Error('Speech synthesis not supported'));
         return;
       }
 
-      // Cancel any ongoing speech
+      // Newest hazard wins; never queue stale announcements.
       this.synthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(alert.text);
-      
-      if (this.voice) {
-        utterance.voice = this.voice;
-      }
-
-      utterance.lang = this.language === 'hi' ? 'hi-IN' : 'en-IN';
+      const voice = this.pickVoice();
+      if (voice) utterance.voice = voice;
+      utterance.lang = LANG_TAGS[this.language];
       utterance.rate = 1.0;
       utterance.pitch = 1.0;
       utterance.volume = 1.0;
-
       utterance.onend = () => resolve();
       utterance.onerror = (event) => reject(new Error(event.error));
 
@@ -73,57 +61,39 @@ class SpeechService {
     });
   }
 
-  /**
-   * Generate voice alert text
-   */
   generateAlert(alert: Omit<VoiceAlert, 'text'>): VoiceAlert {
-    const templates = VOICE_TEMPLATES[this.language];
-    let template = templates[alert.type];
-
-    if (!template) {
-      template = templates.pothole; // Fallback
-    }
-
+    const template = VOICE_TEMPLATES[this.language][alert.type] ?? VOICE_TEMPLATES[this.language].pothole;
     const text = template
-      .replace('{distance}', Math.round(alert.distance).toString())
-      .replace('{side}', alert.side);
-
+      .replace('{distance}', String(spokenDistance(alert.distance)))
+      .replace('{side}', VOICE_SIDE_PHRASES[this.language][alert.side]);
     return { ...alert, text };
   }
 
-  /**
-   * Speak custom text
-   */
   speakText(text: string): Promise<void> {
-    const alert: VoiceAlert = {
-      distance: 0,
-      side: 'center',
-      type: 'pothole',
-      text,
-    };
-
-    return this.speak(alert);
+    return this.speak({ distance: 0, side: 'center', type: 'pothole', text });
   }
 
-  /**
-   * Stop speaking
-   */
   stop(): void {
-    this.synthesis.cancel();
+    this.synthesis?.cancel();
   }
 
-  /**
-   * Check if speech synthesis is supported
-   */
   isSupported(): boolean {
-    return 'speechSynthesis' in window;
+    return this.synthesis !== null;
   }
 
-  /**
-   * Check if currently speaking
-   */
   isSpeaking(): boolean {
-    return this.synthesis.speaking;
+    return this.synthesis?.speaking ?? false;
+  }
+
+  private pickVoice(): SpeechSynthesisVoice | null {
+    const tag = LANG_TAGS[this.language];
+    const base = tag.split('-')[0];
+    return (
+      this.voices.find((v) => v.lang === tag) ??
+      this.voices.find((v) => v.lang.startsWith(base)) ??
+      this.voices.find((v) => v.default) ??
+      null
+    );
   }
 }
 
