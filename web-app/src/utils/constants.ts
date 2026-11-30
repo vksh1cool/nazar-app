@@ -53,30 +53,6 @@ export const POINTS = {
   reportResolved: 50,
 };
 
-export const COLORS = {
-  pothole: {
-    light: '#fca5a5',
-    default: '#dc2626',
-    dark: '#991b1b',
-  },
-  garbage: {
-    light: '#fcd34d',
-    default: '#f59e0b',
-    dark: '#b45309',
-  },
-  jam: {
-    light: '#fdba74',
-    default: '#ea580c',
-    dark: '#c2410c',
-  },
-  status: {
-    unverified: '#9ca3af',
-    verified: '#22c55e',
-    inProgress: '#3b82f6',
-    resolved: '#6b7280',
-  },
-};
-
 export const VOICE_TEMPLATES = {
   en: {
     pothole: 'Pothole {side} in {distance} meters. Slow down.',
