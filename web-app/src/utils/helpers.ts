@@ -184,8 +184,8 @@ export function checkBrowserSupport(): {
 } {
   const missing: string[] = [];
 
-  if (!('geolocation' in navigator)) missing.push('Geolocation');
-  if (!('mediaDevices' in navigator)) missing.push('Camera');
+  // Photo capture uses <input type="file" capture>, which needs no extra API.
+  if (!('geolocation' in navigator)) missing.push('Location');
   if (!('speechSynthesis' in window)) missing.push('Voice alerts');
   if (!('serviceWorker' in navigator)) missing.push('Offline mode');
 

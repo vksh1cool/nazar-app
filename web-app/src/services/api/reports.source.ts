@@ -56,7 +56,7 @@ export class HttpReportsDataSource implements ReportsDataSource {
 // ---------------------------------------------------------------------------
 
 const SEED_TILE_DEG = 0.05; // ~5.5 km
-const SEED_PER_TILE = 6;
+const SEED_PER_TILE = 14;
 
 /** Small deterministic PRNG so seeded demo data is stable across reloads. */
 function mulberry32(seed: number) {
@@ -87,7 +87,7 @@ interface MockState {
 
 export class MockReportsDataSource implements ReportsDataSource {
   private readonly store = new PersistentCache<MockState>('mock-server', {
-    version: 1,
+    version: 2,
     defaultTtlMs: 30 * 24 * 60 * 60 * 1000,
   });
   private state: MockState;

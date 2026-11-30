@@ -1,28 +1,22 @@
 import { useSOSStore } from '../../store/sosStore';
+import { REGION_CONFIG, SOS_CONFIG } from '../../utils/constants';
 
 export function SOSButton() {
-  const { triggerSOS, isActive } = useSOSStore();
-
-  const handleClick = () => {
-    if (isActive) return;
-    triggerSOS('button');
-  };
+  const triggerSOS = useSOSStore((s) => s.triggerSOS);
+  const isActive = useSOSStore((s) => s.isActive);
 
   return (
     <button
-      onClick={handleClick}
+      type="button"
+      onClick={() => !isActive && triggerSOS('button')}
       disabled={isActive}
-      className={`fixed bottom-6 right-6 z-40 w-20 h-20 rounded-full shadow-2xl flex items-center justify-center transition-all ${
-        isActive
-          ? 'bg-gray-400 cursor-not-allowed'
-          : 'bg-red-600 hover:bg-red-700 hover:scale-110 active:scale-95 animate-pulse-slow'
-      }`}
-      style={{
-        boxShadow: isActive ? 'none' : '0 0 30px rgba(220, 38, 38, 0.5)',
-      }}
-      aria-label="Emergency SOS"
+      className="pointer-events-auto relative grid h-16 w-16 shrink-0 place-items-center rounded-full bg-red-600 text-lg font-extrabold tracking-wide text-white shadow-sos transition-transform hover:bg-red-700 active:scale-95 disabled:bg-zinc-400 disabled:shadow-none"
+      aria-label={`Emergency SOS. Starts a ${SOS_CONFIG.countdownSeconds} second countdown, then calls ${REGION_CONFIG.emergencyNumber}.`}
     >
-      <span className="text-white font-bold text-xl">SOS</span>
+      {!isActive && (
+        <span className="absolute inset-0 animate-sos-ring rounded-full bg-red-500" aria-hidden />
+      )}
+      <span className="relative">SOS</span>
     </button>
   );
 }

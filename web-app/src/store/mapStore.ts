@@ -2,7 +2,7 @@
 // store is a normalised, render-friendly view of it plus UI state.
 
 import { create } from 'zustand';
-import type { Report, Coordinates } from '../types';
+import type { Report, ReportType, Coordinates } from '../types';
 import { MAP_CONFIG } from '../utils/constants';
 import { SpatialIndex, type SpatialHit } from '../lib/geo/spatialIndex';
 import { locationService } from '../services/location.service';
@@ -12,7 +12,9 @@ export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface MapState {
   center: Coordinates;
-  zoom: number;
+  /** Radius (m) shown by the proximity map and the nearby list. */
+  viewRadius: number;
+  filter: ReportType | 'all';
   /** All known reports, newest first. */
   reports: Report[];
   reportsStatus: LoadStatus;
@@ -24,7 +26,8 @@ interface MapState {
   userLocation: Coordinates | null;
 
   setCenter: (center: Coordinates) => void;
-  setZoom: (zoom: number) => void;
+  setViewRadius: (meters: number) => void;
+  setFilter: (filter: ReportType | 'all') => void;
   setSelectedReport: (report: Report | null) => void;
   setDriveMode: (enabled: boolean) => void;
   setUserLocation: (location: Coordinates | null) => void;
@@ -68,7 +71,8 @@ reportIndex.rebuild(initialReports);
 
 export const useMapStore = create<MapState>((set, get) => ({
   center: initialCenter,
-  zoom: MAP_CONFIG.defaultZoom,
+  viewRadius: MAP_CONFIG.defaultViewRadius,
+  filter: 'all',
   reports: initialReports,
   reportsStatus: initialReports.length > 0 ? 'ready' : 'idle',
   reportsError: null,
@@ -78,7 +82,8 @@ export const useMapStore = create<MapState>((set, get) => ({
   userLocation: null,
 
   setCenter: (center) => set({ center }),
-  setZoom: (zoom) => set({ zoom }),
+  setViewRadius: (viewRadius) => set({ viewRadius }),
+  setFilter: (filter) => set({ filter }),
   setSelectedReport: (report) => set({ selectedReport: report }),
   setDriveMode: (enabled) => set({ driveMode: enabled }),
   setUserLocation: (location) => set({ userLocation: location }),

@@ -12,10 +12,9 @@ export const REGION_CONFIG = {
 
 export const MAP_CONFIG = {
   defaultCenter: REGION_CONFIG.mapCenter,
-  defaultZoom: 13,
-  minZoom: 3,
-  maxZoom: 20,
-  clusterRadius: 50,
+  /** Selectable radii (metres) for the proximity map, closest first. */
+  viewRadii: [500, 1000, 2000, 5000],
+  defaultViewRadius: 2000,
 };
 
 export const REPORT_CONFIG = {
