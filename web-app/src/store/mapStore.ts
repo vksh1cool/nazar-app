@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import type { Report, Coordinates } from '../types';
-import { generateId, formatTimestamp } from '../utils/helpers';
+import { generateId } from '../utils/helpers';
 import { MAP_CONFIG } from '../utils/constants';
 
 interface MapState {
@@ -27,7 +27,7 @@ interface MapState {
   loadMockReports: () => void;
 }
 
-export const useMapStore = create<MapState>((set, get) => ({
+export const useMapStore = create<MapState>((set) => ({
   // Initial state
   center: MAP_CONFIG.defaultCenter,
   zoom: MAP_CONFIG.defaultZoom,

@@ -1,16 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useMapStore } from '../../store/mapStore';
 import { locationService } from '../../services/location.service';
 import { ReportMarker } from './ReportMarker';
-import { COLORS } from '../../utils/constants';
-import type { Coordinates } from '../../types';
 
 export function MapView() {
   const mapRef = useRef<HTMLDivElement>(null);
-  const [map, setMap] = useState<any>(null);
-  const [userMarker, setUserMarker] = useState<any>(null);
   
-  const { center, zoom, reports, setCenter, setZoom, setUserLocation } = useMapStore();
+  const { center, reports, setCenter, setUserLocation } = useMapStore();
 
   useEffect(() => {
     // Initialize simple map (no external library for now - using plain canvas)

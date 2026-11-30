@@ -1,6 +1,6 @@
 // Location service for GPS handling
 
-import type { Location, Coordinates } from '../types';
+import type { Location } from '../types';
 import { reverseGeocode } from '../utils/geo';
 
 class LocationService {

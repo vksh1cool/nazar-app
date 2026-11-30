@@ -1,5 +1,4 @@
 import { formatTimestamp } from '../../utils/helpers';
-import { COLORS } from '../../utils/constants';
 import type { Report } from '../../types';
 
 interface ReportMarkerProps {

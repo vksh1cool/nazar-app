@@ -1,6 +1,6 @@
 // Speech synthesis service for voice alerts
 
-import { VOICE_TEMPLATES, REGION_CONFIG } from '../utils/constants';
+import { VOICE_TEMPLATES } from '../utils/constants';
 import type { VoiceAlert } from '../types';
 
 class SpeechService {

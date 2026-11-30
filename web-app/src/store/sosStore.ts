@@ -96,7 +96,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       ],
     };
 
-    set((state) => ({
+    set(() => ({
       currentEvent: currentEvent
         ? {
             ...currentEvent,

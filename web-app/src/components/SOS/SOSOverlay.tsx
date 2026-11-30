@@ -4,7 +4,6 @@ import { useUserStore } from '../../store/userStore';
 import { locationService } from '../../services/location.service';
 import { sirenService } from '../../services/siren.service';
 import { SOS_CONFIG, REGION_CONFIG } from '../../utils/constants';
-import { getBatteryLevel } from '../../utils/helpers';
 
 export function SOSOverlay() {
   const { countdown, updateCountdown, cancelSOS, activateSOS, deactivateSOS, liveSession } =

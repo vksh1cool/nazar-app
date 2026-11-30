@@ -99,10 +99,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'map-vendor': ['@react-google-maps/api'],
-          'aws-vendor': ['aws-amplify', '@aws-amplify/ui-react'],
-          'utils': ['axios', 'date-fns', 'uuid', 'localforage']
+          'react-vendor': ['react', 'react-dom'],
+          'state-vendor': ['zustand', 'uuid', 'hash.js']
         }
       }
     }

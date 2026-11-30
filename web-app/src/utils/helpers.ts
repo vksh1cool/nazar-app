@@ -140,7 +140,7 @@ export function formatTimestamp(timestamp: number): string {
 /**
  * Debounce function
  */
-export function debounce<T extends (...args: any[]) => any>(
+export function debounce<T extends (...args: never[]) => unknown>(
   func: T,
   wait: number
 ): (...args: Parameters<T>) => void {
@@ -160,7 +160,7 @@ export function debounce<T extends (...args: any[]) => any>(
 /**
  * Throttle function
  */
-export function throttle<T extends (...args: any[]) => any>(
+export function throttle<T extends (...args: never[]) => unknown>(
   func: T,
   limit: number
 ): (...args: Parameters<T>) => void {
@@ -215,9 +215,10 @@ export async function requestNotificationPermission(): Promise<boolean> {
  * Get battery level (if available)
  */
 export async function getBatteryLevel(): Promise<number> {
-  if ('getBattery' in navigator) {
+  const nav = navigator as Navigator & { getBattery?: () => Promise<{ level: number }> };
+  if (typeof nav.getBattery === 'function') {
     try {
-      const battery = await (navigator as any).getBattery();
+      const battery = await nav.getBattery();
       return Math.round(battery.level * 100);
     } catch {
       return 100; // Assume full if unavailable
