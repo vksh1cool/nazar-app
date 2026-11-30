@@ -89,6 +89,23 @@ export class QueryCache<V> {
     this.emit(key, value);
   }
 
+  /**
+   * Patch a cached value in place, keeping its original timestamps so a local
+   * optimistic edit does not masquerade as fresh server data. Returns false
+   * when nothing is cached for `key`.
+   */
+  update(key: string, updater: (previous: V) => V): boolean {
+    const entry = this.cache.getEntry(key);
+    if (!entry) return false;
+    this.cache.setEntry(key, { ...entry, value: updater(entry.value) });
+    return true;
+  }
+
+  /** Keys currently held by the underlying cache. */
+  keys(): string[] {
+    return this.cache.keys();
+  }
+
   invalidate(key: string): void {
     this.cache.delete(key);
   }

@@ -1,176 +1,139 @@
-// Map state management with Zustand
+// Map state (Zustand). Report data is owned by the reports repository; this
+// store is a normalised, render-friendly view of it plus UI state.
 
 import { create } from 'zustand';
 import type { Report, Coordinates } from '../types';
-import { generateId } from '../utils/helpers';
 import { MAP_CONFIG } from '../utils/constants';
+import { SpatialIndex, type SpatialHit } from '../lib/geo/spatialIndex';
+import { locationService } from '../services/location.service';
+import { reportsRepository, type NewReport, type ReportsEvent } from '../services/reports.repository';
+
+export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 interface MapState {
-  // State
   center: Coordinates;
   zoom: number;
+  /** All known reports, newest first. */
   reports: Report[];
+  reportsStatus: LoadStatus;
+  reportsError: string | null;
+  /** Writes waiting in the offline outbox. */
+  pendingSync: number;
   selectedReport: Report | null;
   driveMode: boolean;
   userLocation: Coordinates | null;
 
-  // Actions
   setCenter: (center: Coordinates) => void;
   setZoom: (zoom: number) => void;
-  addReport: (report: Omit<Report, 'id' | 'timestamp' | 'confirmations' | 'confirmedBy'>) => void;
-  updateReport: (id: string, updates: Partial<Report>) => void;
-  deleteReport: (id: string) => void;
   setSelectedReport: (report: Report | null) => void;
   setDriveMode: (enabled: boolean) => void;
   setUserLocation: (location: Coordinates | null) => void;
+  loadReportsAround: (center: Coordinates, options?: { force?: boolean }) => Promise<void>;
+  addReport: (input: NewReport) => Report;
   verifyReport: (id: string, userId: string) => void;
-  loadMockReports: () => void;
+  applyReportsEvent: (event: ReportsEvent) => void;
 }
 
-export const useMapStore = create<MapState>((set) => ({
-  // Initial state
-  center: MAP_CONFIG.defaultCenter,
+// Spatial index kept in step with `reports` for O(k) proximity queries.
+const reportIndex = new SpatialIndex<Report>(250);
+
+function sortNewestFirst(reports: Iterable<Report>): Report[] {
+  return [...reports].sort((a, b) => b.timestamp - a.timestamp);
+}
+
+function mergeInto(current: Report[], event: ReportsEvent): Report[] | null {
+  if (event.upserted.length === 0 && event.removed.length === 0) return null;
+  const byId = new Map(current.map((r) => [r.id, r]));
+  let changed = false;
+
+  for (const report of event.upserted) {
+    if (byId.get(report.id) !== report) {
+      byId.set(report.id, report);
+      reportIndex.insert(report);
+      changed = true;
+    }
+  }
+  for (const id of event.removed) {
+    if (byId.delete(id)) {
+      reportIndex.remove(id);
+      changed = true;
+    }
+  }
+  return changed ? sortNewestFirst(byId.values()) : null;
+}
+
+const initialCenter = locationService.getCachedLocation() ?? MAP_CONFIG.defaultCenter;
+const initialReports = sortNewestFirst(reportsRepository.peekArea(initialCenter) ?? []);
+reportIndex.rebuild(initialReports);
+
+export const useMapStore = create<MapState>((set, get) => ({
+  center: initialCenter,
   zoom: MAP_CONFIG.defaultZoom,
-  reports: [],
+  reports: initialReports,
+  reportsStatus: initialReports.length > 0 ? 'ready' : 'idle',
+  reportsError: null,
+  pendingSync: reportsRepository.pendingCount,
   selectedReport: null,
   driveMode: false,
   userLocation: null,
 
-  // Actions
   setCenter: (center) => set({ center }),
-
   setZoom: (zoom) => set({ zoom }),
-
-  addReport: (reportData) => {
-    const report: Report = {
-      ...reportData,
-      id: generateId(),
-      timestamp: Date.now(),
-      confirmations: 0,
-      confirmedBy: [],
-    };
-
-    set((state) => ({
-      reports: [...state.reports, report],
-    }));
-  },
-
-  updateReport: (id, updates) => {
-    set((state) => ({
-      reports: state.reports.map((r) => (r.id === id ? { ...r, ...updates } : r)),
-    }));
-  },
-
-  deleteReport: (id) => {
-    set((state) => ({
-      reports: state.reports.filter((r) => r.id !== id),
-      selectedReport: state.selectedReport?.id === id ? null : state.selectedReport,
-    }));
-  },
-
   setSelectedReport: (report) => set({ selectedReport: report }),
-
   setDriveMode: (enabled) => set({ driveMode: enabled }),
-
   setUserLocation: (location) => set({ userLocation: location }),
 
-  verifyReport: (id, userId) => {
-    set((state) => ({
-      reports: state.reports.map((r) => {
-        if (r.id === id && !r.confirmedBy.includes(userId)) {
-          const confirmations = r.confirmations + 1;
-          const status = confirmations >= 3 ? 'verified' : 'unverified';
-          
-          return {
-            ...r,
-            confirmations,
-            confirmedBy: [...r.confirmedBy, userId],
-            status,
-          };
-        }
-        return r;
-      }),
-    }));
+  loadReportsAround: async (center, options) => {
+    // Keep showing what we have; only flag "loading" when the list is empty.
+    if (get().reports.length === 0) set({ reportsStatus: 'loading' });
+    try {
+      const reports = await reportsRepository.loadArea(center, options);
+      get().applyReportsEvent({ upserted: reports, removed: [] });
+      set({ reportsStatus: 'ready', reportsError: null });
+    } catch (error) {
+      set({
+        reportsStatus: get().reports.length > 0 ? 'ready' : 'error',
+        reportsError: error instanceof Error ? error.message : 'Failed to load reports',
+      });
+    }
   },
 
-  loadMockReports: () => {
-    // Generate mock reports for demo
-    const mockReports: Report[] = [
-      // Bangalore potholes
-      {
-        id: generateId(),
-        type: 'pothole',
-        location: { lat: 12.9716, lng: 77.5946, accuracy: 15 },
-        imageUrl: '/mock/pothole1.jpg',
-        imageHash: 'mock-hash-1',
-        status: 'verified',
-        confirmations: 5,
-        confirmedBy: ['user1', 'user2', 'user3', 'user4', 'user5'],
-        reportedBy: 'user1',
-        timestamp: Date.now() - 86400000 * 2, // 2 days ago
-        ward: 'Ward 23',
-        municipalBody: 'BBMP',
-      },
-      {
-        id: generateId(),
-        type: 'pothole',
-        location: { lat: 12.9352, lng: 77.6245, accuracy: 20 },
-        imageUrl: '/mock/pothole2.jpg',
-        imageHash: 'mock-hash-2',
-        status: 'unverified',
-        confirmations: 1,
-        confirmedBy: ['user2'],
-        reportedBy: 'user2',
-        timestamp: Date.now() - 3600000, // 1 hour ago
-        ward: 'Ward 24',
-        municipalBody: 'BBMP',
-      },
-      // Garbage reports
-      {
-        id: generateId(),
-        type: 'garbage',
-        location: { lat: 12.9850, lng: 77.5990, accuracy: 18 },
-        imageUrl: '/mock/garbage1.jpg',
-        imageHash: 'mock-hash-3',
-        status: 'verified',
-        confirmations: 4,
-        confirmedBy: ['user3', 'user4', 'user5', 'user6'],
-        reportedBy: 'user3',
-        timestamp: Date.now() - 86400000, // 1 day ago
-        ward: 'Ward 22',
-        municipalBody: 'BBMP',
-      },
-      {
-        id: generateId(),
-        type: 'garbage',
-        location: { lat: 12.9279, lng: 77.6271, accuracy: 25 },
-        imageUrl: '/mock/garbage2.jpg',
-        imageHash: 'mock-hash-4',
-        status: 'unverified',
-        confirmations: 2,
-        confirmedBy: ['user4', 'user5'],
-        reportedBy: 'user4',
-        timestamp: Date.now() - 7200000, // 2 hours ago
-        ward: 'Ward 25',
-        municipalBody: 'BBMP',
-      },
-      // Traffic jam
-      {
-        id: generateId(),
-        type: 'jam',
-        location: { lat: 12.9698, lng: 77.7500, accuracy: 30 },
-        imageUrl: '/mock/jam1.jpg',
-        imageHash: 'mock-hash-5',
-        status: 'verified',
-        confirmations: 10,
-        confirmedBy: Array.from({ length: 10 }, (_, i) => `user${i + 1}`),
-        reportedBy: 'user5',
-        timestamp: Date.now() - 1800000, // 30 minutes ago
-        ward: 'Ward 26',
-        municipalBody: 'BBMP',
-      },
-    ];
+  addReport: (input) => reportsRepository.create(input),
 
-    set({ reports: mockReports });
+  verifyReport: (id, userId) => {
+    const report = get().reports.find((r) => r.id === id);
+    if (report) reportsRepository.confirm(report, userId);
+  },
+
+  applyReportsEvent: (event) => {
+    const { reports, selectedReport } = get();
+    const next = mergeInto(reports, event);
+    if (!next) return;
+    const selected = selectedReport ? (next.find((r) => r.id === selectedReport.id) ?? null) : null;
+    set({ reports: next, selectedReport: selected });
   },
 }));
+
+/** Reports within `radiusMeters` of `center`, nearest first. */
+export function getNearbyReports(
+  center: Coordinates,
+  radiusMeters: number,
+  filter?: (report: Report) => boolean
+): SpatialHit<Report>[] {
+  return reportIndex.queryRadius(center, radiusMeters, filter);
+}
+
+/**
+ * Wire repository events into the store and start outbox auto-sync.
+ * Call once at app start; returns a cleanup function.
+ */
+export function initReportsSync(): () => void {
+  const offReports = reportsRepository.subscribe((event) => useMapStore.getState().applyReportsEvent(event));
+  const offOutbox = reportsRepository.onOutboxChange((pending) => useMapStore.setState({ pendingSync: pending }));
+  const stopAutoSync = reportsRepository.startAutoSync();
+  return () => {
+    offReports();
+    offOutbox();
+    stopAutoSync();
+  };
+}

@@ -92,5 +92,7 @@ export const VOICE_TEMPLATES = {
   },
 };
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+/** 'mock' (default) uses the in-browser demo backend; 'http' talks to API_BASE_URL. */
+export const DATA_SOURCE: 'mock' | 'http' = import.meta.env.VITE_DATA_SOURCE === 'http' ? 'http' : 'mock';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 export const DEBUG = import.meta.env.VITE_DEBUG_MODE === 'true';

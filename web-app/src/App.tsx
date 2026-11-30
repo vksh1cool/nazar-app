@@ -5,7 +5,7 @@ import { SOSButton } from './components/SOS/SOSButton';
 import { SOSOverlay } from './components/SOS/SOSOverlay';
 import { DriveModeToggle } from './components/DriveMode/DriveModeToggle';
 import { DriveModeView } from './components/DriveMode/DriveModeView';
-import { useMapStore } from './store/mapStore';
+import { useMapStore, initReportsSync } from './store/mapStore';
 import { useUserStore } from './store/userStore';
 import { useSOSStore } from './store/sosStore';
 import { checkBrowserSupport } from './utils/helpers';
@@ -16,7 +16,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   
-  const { loadMockReports, driveMode } = useMapStore();
+  const { loadReportsAround, driveMode, center } = useMapStore();
   const { user, setUser } = useUserStore();
   const { isActive: sosActive } = useSOSStore();
 
@@ -42,11 +42,16 @@ function App() {
       setUser(mockUser);
     }
 
-    // Load mock reports for demo
-    loadMockReports();
-    
     setLoading(false);
-  }, [user, setUser, loadMockReports]);
+  }, [user, setUser]);
+
+  // Repository -> store sync and offline outbox auto-flush.
+  useEffect(() => initReportsSync(), []);
+
+  // Load (cached) reports whenever the map centre moves.
+  useEffect(() => {
+    void loadReportsAround(center);
+  }, [center, loadReportsAround]);
 
   if (loading) {
     return (

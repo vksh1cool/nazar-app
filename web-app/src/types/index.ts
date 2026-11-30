@@ -37,6 +37,16 @@ export interface Report {
   timestamp: number;
   ward?: string;
   municipalBody?: string;
+  /** Local-only: 'pending' while the write sits in the offline outbox. */
+  syncState?: 'pending' | 'synced';
+}
+
+/** Geographic bounding box used for area queries. */
+export interface Bounds {
+  minLat: number;
+  minLng: number;
+  maxLat: number;
+  maxLng: number;
 }
 
 export interface User {
