@@ -59,7 +59,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
     try {
       // Get current location
-      const location = await locationService.getCurrentLocation(true);
+      const location = await locationService.getCurrentLocation({ highAccuracy: true, withAddress: true });
 
       // Create report
       addReport({

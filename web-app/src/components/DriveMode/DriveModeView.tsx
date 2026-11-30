@@ -15,13 +15,10 @@ export function DriveModeView() {
 
   useEffect(() => {
     // Watch user position
-    locationService.watchPosition(
+    const unsubscribe = locationService.subscribe(
       (location) => {
         setUserLocation({ lat: location.lat, lng: location.lng });
-
-        // Get speed from location service
-        const currentSpeed = locationService.getSpeed() || 0;
-        setSpeed(currentSpeed);
+        setSpeed(location.speedKmh ?? 0);
 
         // Find nearby reports
         const nearby = reports.filter((report) => {
@@ -42,9 +39,7 @@ export function DriveModeView() {
       }
     );
 
-    return () => {
-      locationService.stopWatching();
-    };
+    return unsubscribe;
   }, [reports, setUserLocation]);
 
   useEffect(() => {

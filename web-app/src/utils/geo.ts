@@ -91,11 +91,3 @@ export function formatDistance(meters: number): string {
   }
   return `${(meters / 1000).toFixed(1)}km`;
 }
-
-/**
- * Get human-readable address from coordinates (mock for now)
- */
-export async function reverseGeocode(coords: Coordinates): Promise<string> {
-  // In production, use Google Geocoding API or AWS Location Service
-  return `${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`;
-}

@@ -14,6 +14,15 @@ export interface Location extends Coordinates {
   address?: string;
 }
 
+/** A GPS fix enriched with motion data derived from consecutive readings. */
+export interface LocationFix extends Location {
+  timestamp: number;
+  /** km/h. Derived from consecutive fixes when the device does not report it. */
+  speedKmh: number | null;
+  /** Degrees clockwise from north. Derived from movement when not reported. */
+  heading: number | null;
+}
+
 export interface Report {
   id: string;
   type: ReportType;

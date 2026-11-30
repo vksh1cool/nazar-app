@@ -29,7 +29,7 @@ export function SOSOverlay() {
 
     try {
       // 1. Get location
-      const location = await locationService.getCurrentLocation(true);
+      const location = await locationService.getCurrentLocation({ highAccuracy: true });
       
       // 2. Activate SOS
       activateSOS(location);
