@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { ReportModal } from './ReportModal';
 
 export function ReportButton() {
@@ -7,11 +8,13 @@ export function ReportButton() {
   return (
     <>
       <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-24 right-6 z-30 w-16 h-16 bg-primary-600 hover:bg-primary-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all hover:scale-110 active:scale-95"
-        aria-label="Report an issue"
+        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-2xl bg-zinc-900 px-5 font-semibold text-white shadow-fab transition-transform hover:bg-zinc-800 active:scale-95"
+        aria-haspopup="dialog"
       >
-        <span className="text-3xl font-bold">+</span>
+        <Plus size={20} strokeWidth={2.5} aria-hidden />
+        Report
       </button>
 
       {isOpen && <ReportModal onClose={() => setIsOpen(false)} />}

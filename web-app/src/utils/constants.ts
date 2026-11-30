@@ -12,15 +12,15 @@ export const REGION_CONFIG = {
 
 export const MAP_CONFIG = {
   defaultCenter: REGION_CONFIG.mapCenter,
-  defaultZoom: 13,
-  minZoom: 3,
-  maxZoom: 20,
-  clusterRadius: 50,
+  /** Selectable radii (metres) for the proximity map, closest first. */
+  viewRadii: [500, 1000, 2000, 5000],
+  defaultViewRadius: 2000,
 };
 
 export const REPORT_CONFIG = {
-  maxImageSize: 500 * 1024, // 500KB
-  imageQuality: 0.8,
+  // Kept small: images travel through the persisted offline outbox (localStorage).
+  maxImageSize: 200 * 1024, // 200KB
+  maxImageDimension: 1280, // px, longest edge
   maxDescriptionLength: 500,
   rateLimit: {
     maxReports: 5,
@@ -53,44 +53,27 @@ export const POINTS = {
   reportResolved: 50,
 };
 
-export const COLORS = {
-  pothole: {
-    light: '#fca5a5',
-    default: '#dc2626',
-    dark: '#991b1b',
-  },
-  garbage: {
-    light: '#fcd34d',
-    default: '#f59e0b',
-    dark: '#b45309',
-  },
-  jam: {
-    light: '#fdba74',
-    default: '#ea580c',
-    dark: '#c2410c',
-  },
-  status: {
-    unverified: '#9ca3af',
-    verified: '#22c55e',
-    inProgress: '#3b82f6',
-    resolved: '#6b7280',
-  },
-};
-
 export const VOICE_TEMPLATES = {
   en: {
-    pothole: 'Pothole ahead in {distance} meters, {side} side. Slow down.',
-    garbage: 'Garbage pile in {distance} meters.',
-    jam: 'Traffic jam ahead. Use alternate route.',
+    pothole: 'Pothole {side} in {distance} meters. Slow down.',
+    garbage: 'Garbage pile {side} in {distance} meters.',
+    jam: 'Traffic jam ahead in {distance} meters. Consider an alternate route.',
     stillThere: 'Is this still there?',
   },
   hi: {
-    pothole: '{distance} meter aage, {side} side pothole hai. Dhire chalayen.',
-    garbage: '{distance} meter aage kachra hai.',
+    pothole: '{distance} meter aage, {side} pothole hai. Dhire chalayen.',
+    garbage: '{distance} meter aage, {side} kachra hai.',
     jam: 'Aage traffic jam hai. Dusra raasta istemal karein.',
     stillThere: 'Kya yeh abhi bhi hai?',
   },
 };
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+export const VOICE_SIDE_PHRASES = {
+  en: { left: 'on the left', right: 'on the right', center: 'straight ahead' },
+  hi: { left: 'left side', right: 'right side', center: 'saamne' },
+} as const;
+
+/** 'mock' (default) uses the in-browser demo backend; 'http' talks to API_BASE_URL. */
+export const DATA_SOURCE: 'mock' | 'http' = import.meta.env.VITE_DATA_SOURCE === 'http' ? 'http' : 'mock';
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 export const DEBUG = import.meta.env.VITE_DEBUG_MODE === 'true';

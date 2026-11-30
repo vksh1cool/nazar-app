@@ -1,21 +1,58 @@
-// Location service for GPS handling
+// Location service: a single shared GPS watcher with caching.
+//
+// - One `watchPosition` is shared by every subscriber and stopped when the
+//   last one unsubscribes (previously a second caller silently killed the
+//   first caller's watch).
+// - Concurrent one-shot lookups are de-duplicated.
+// - The last fix is persisted so the map can centre instantly on reload,
+//   with writes throttled to avoid hammering localStorage on every tick.
+// - Speed and heading fall back to values derived from consecutive fixes
+//   when the device does not report them (common on desktop and iOS).
 
-import type { Location, Coordinates } from '../types';
-import { reverseGeocode } from '../utils/geo';
+import type { Coordinates, Location, LocationFix } from '../types';
+import { calculateBearing, calculateDistance } from '../utils/geo';
+import { DAY, PersistentCache } from '../lib/cache';
+import { geocodingService } from './geocoding.service';
+
+type FixListener = (fix: LocationFix) => void;
+type ErrorListener = (error: Error) => void;
+
+interface Subscriber {
+  onFix: FixListener;
+  onError?: ErrorListener;
+}
+
+export interface CurrentLocationOptions {
+  highAccuracy?: boolean;
+  /** Resolve a human-readable address (cached). Off by default for speed. */
+  withAddress?: boolean;
+}
+
+const PERSIST_MIN_DISTANCE_M = 50;
+const PERSIST_MIN_INTERVAL_MS = 60_000;
+const HEADING_MIN_MOVEMENT_M = 5;
+const REPLAY_MAX_AGE_MS = 10_000;
 
 class LocationService {
   private watchId: number | null = null;
-  private currentPosition: GeolocationPosition | null = null;
+  private readonly subscribers = new Set<Subscriber>();
+  private lastFix: LocationFix | null = null;
+  private lastPersisted: LocationFix | null = null;
+  private readonly pending = new Map<boolean, Promise<LocationFix>>();
+  private readonly lastKnown = new PersistentCache<Coordinates>('location', {
+    version: 1,
+    defaultTtlMs: DAY,
+  });
 
-  /**
-   * Request location permission
-   */
+  isSupported(): boolean {
+    return typeof navigator !== 'undefined' && 'geolocation' in navigator;
+  }
+
   async requestPermission(): Promise<boolean> {
     try {
       const result = await navigator.permissions.query({ name: 'geolocation' });
       return result.state === 'granted' || result.state === 'prompt';
     } catch {
-      // Fallback: try to get position directly
       return new Promise((resolve) => {
         navigator.geolocation.getCurrentPosition(
           () => resolve(true),
@@ -25,133 +62,139 @@ class LocationService {
     }
   }
 
+  /** Last fix from this session, else the persisted one from a previous visit. */
+  getCachedLocation(): Coordinates | null {
+    if (this.lastFix) return { lat: this.lastFix.lat, lng: this.lastFix.lng };
+    return this.lastKnown.get('last') ?? null;
+  }
+
+  getLastFix(): LocationFix | null {
+    return this.lastFix;
+  }
+
+  /** One-shot position lookup. Concurrent calls share a single request. */
+  async getCurrentLocation(options: CurrentLocationOptions = {}): Promise<Location> {
+    const highAccuracy = options.highAccuracy ?? false;
+    const fix = await this.requestFix(highAccuracy);
+    const location: Location = { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy };
+    if (options.withAddress) location.address = await geocodingService.reverse(location);
+    return location;
+  }
+
   /**
-   * Get current location (one-time)
+   * Subscribe to continuous updates. Returns an unsubscribe function.
+   * A recent fix is replayed immediately so new subscribers render at once.
    */
-  async getCurrentLocation(highAccuracy: boolean = false): Promise<Location> {
-    return new Promise((resolve, reject) => {
-      if (!('geolocation' in navigator)) {
+  subscribe(onFix: FixListener, onError?: ErrorListener): () => void {
+    const subscriber: Subscriber = { onFix, onError };
+    this.subscribers.add(subscriber);
+
+    if (this.lastFix && Date.now() - this.lastFix.timestamp < REPLAY_MAX_AGE_MS) {
+      onFix(this.lastFix);
+    }
+    this.ensureWatching();
+
+    return () => {
+      this.subscribers.delete(subscriber);
+      if (this.subscribers.size === 0) this.stopWatching();
+    };
+  }
+
+  isAccuracyAcceptable(accuracy: number): boolean {
+    return accuracy <= 50;
+  }
+
+  private requestFix(highAccuracy: boolean): Promise<LocationFix> {
+    const inflight = this.pending.get(highAccuracy);
+    if (inflight) return inflight;
+
+    const request = new Promise<LocationFix>((resolve, reject) => {
+      if (!this.isSupported()) {
         reject(new Error('Geolocation not supported'));
         return;
       }
-
       navigator.geolocation.getCurrentPosition(
-        async (position) => {
-          this.currentPosition = position;
-          
-          const location: Location = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-            accuracy: position.coords.accuracy,
-          };
-
-          // Reverse geocode to get address
-          try {
-            location.address = await reverseGeocode(location);
-          } catch {
-            // Address is optional
-          }
-
-          resolve(location);
-        },
-        (error) => {
-          reject(new Error(this.getErrorMessage(error.code)));
-        },
-        {
-          enableHighAccuracy: highAccuracy,
-          timeout: 30000,
-          maximumAge: 10000,
-        }
+        (position) => resolve(this.record(position)),
+        (error) => reject(new Error(this.getErrorMessage(error.code))),
+        { enableHighAccuracy: highAccuracy, timeout: 30_000, maximumAge: 10_000 }
       );
-    });
+    }).finally(() => this.pending.delete(highAccuracy));
+
+    this.pending.set(highAccuracy, request);
+    return request;
   }
 
-  /**
-   * Watch position (continuous updates)
-   */
-  watchPosition(
-    callback: (location: Location) => void,
-    errorCallback?: (error: Error) => void
-  ): void {
-    if (this.watchId !== null) {
-      this.stopWatching();
-    }
+  private ensureWatching(): void {
+    if (this.watchId !== null || !this.isSupported()) return;
 
     this.watchId = navigator.geolocation.watchPosition(
       (position) => {
-        this.currentPosition = position;
-        
-        const location: Location = {
-          lat: position.coords.latitude,
-          lng: position.coords.longitude,
-          accuracy: position.coords.accuracy,
-        };
-
-        callback(location);
+        const fix = this.record(position);
+        for (const s of this.subscribers) s.onFix(fix);
       },
       (error) => {
-        if (errorCallback) {
-          errorCallback(new Error(this.getErrorMessage(error.code)));
-        }
+        const err = new Error(this.getErrorMessage(error.code));
+        for (const s of this.subscribers) s.onError?.(err);
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 5000,
-      }
+      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 5_000 }
     );
   }
 
-  /**
-   * Stop watching position
-   */
-  stopWatching(): void {
+  private stopWatching(): void {
     if (this.watchId !== null) {
       navigator.geolocation.clearWatch(this.watchId);
       this.watchId = null;
     }
   }
 
-  /**
-   * Get last known position
-   */
-  getLastPosition(): Location | null {
-    if (!this.currentPosition) return null;
+  private record(position: GeolocationPosition): LocationFix {
+    const { latitude, longitude, accuracy, speed, heading } = position.coords;
+    const prev = this.lastFix;
+    const here = { lat: latitude, lng: longitude };
+    const moved = prev ? calculateDistance(prev, here) : 0;
+    const dtSeconds = prev ? (position.timestamp - prev.timestamp) / 1000 : 0;
 
-    return {
-      lat: this.currentPosition.coords.latitude,
-      lng: this.currentPosition.coords.longitude,
-      accuracy: this.currentPosition.coords.accuracy,
+    let speedKmh: number | null = null;
+    if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
+      speedKmh = speed * 3.6;
+    } else if (prev && dtSeconds > 0) {
+      // Ignore movement within GPS noise so a parked phone does not "drive".
+      speedKmh = moved < Math.min(accuracy, 20) ? 0 : (moved / dtSeconds) * 3.6;
+    }
+
+    let derivedHeading: number | null = prev?.heading ?? null;
+    if (typeof heading === 'number' && Number.isFinite(heading)) {
+      derivedHeading = heading;
+    } else if (prev && moved >= HEADING_MIN_MOVEMENT_M) {
+      derivedHeading = calculateBearing(prev, here);
+    }
+
+    const fix: LocationFix = {
+      ...here,
+      accuracy,
+      timestamp: position.timestamp,
+      speedKmh: speedKmh === null ? null : Math.round(speedKmh * 10) / 10,
+      heading: derivedHeading,
     };
+
+    this.lastFix = fix;
+    this.maybePersist(fix);
+    return fix;
   }
 
-  /**
-   * Get current heading (compass)
-   */
-  async getHeading(): Promise<number | null> {
-    if (!this.currentPosition?.coords.heading) return null;
-    return this.currentPosition.coords.heading;
+  private maybePersist(fix: LocationFix): void {
+    const last = this.lastPersisted;
+    if (
+      last &&
+      fix.timestamp - last.timestamp < PERSIST_MIN_INTERVAL_MS &&
+      calculateDistance(last, fix) < PERSIST_MIN_DISTANCE_M
+    ) {
+      return;
+    }
+    this.lastKnown.set('last', { lat: fix.lat, lng: fix.lng });
+    this.lastPersisted = fix;
   }
 
-  /**
-   * Get current speed
-   */
-  getSpeed(): number | null {
-    if (!this.currentPosition?.coords.speed) return null;
-    // Convert m/s to km/h
-    return this.currentPosition.coords.speed * 3.6;
-  }
-
-  /**
-   * Check if location accuracy is acceptable
-   */
-  isAccuracyAcceptable(accuracy: number): boolean {
-    return accuracy <= 50; // meters
-  }
-
-  /**
-   * Get error message from error code
-   */
   private getErrorMessage(code: number): string {
     switch (code) {
       case 1:
@@ -159,7 +202,7 @@ class LocationService {
       case 2:
         return 'Location unavailable';
       case 3:
-        return 'Location request timeout';
+        return 'Location request timed out';
       default:
         return 'Unknown location error';
     }

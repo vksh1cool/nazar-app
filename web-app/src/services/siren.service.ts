@@ -1,101 +1,111 @@
-// Siren service for emergency alerts
+// Siren for SOS: a two-tone oscillator via the Web Audio API.
+//
+// Mobile browsers only allow audio that starts from a user gesture, but the
+// siren fires after a countdown. `prime()` is called from the SOS tap to
+// create/resume the AudioContext while the gesture is still active, so the
+// later `play()` is allowed to make sound.
 
 import { SOS_CONFIG } from '../utils/constants';
 
-class SirenService {
-  private audioContext: AudioContext | null = null;
-  private oscillator: OscillatorNode | null = null;
-  private gainNode: GainNode | null = null;
-  private isPlaying: boolean = false;
-  private intervalId: ReturnType<typeof setInterval> | null = null;
+type AudioContextCtor = typeof AudioContext;
 
-  /**
-   * Play siren sound
-   */
+function getAudioContextCtor(): AudioContextCtor | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as Window & { webkitAudioContext?: AudioContextCtor };
+  return window.AudioContext ?? w.webkitAudioContext ?? null;
+}
+
+const LOW_FREQUENCY = 800;
+
+class SirenService {
+  private context: AudioContext | null = null;
+  private oscillator: OscillatorNode | null = null;
+  private gain: GainNode | null = null;
+  private toneTimer: ReturnType<typeof setInterval> | null = null;
+  private autoStopTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly listeners = new Set<(playing: boolean) => void>();
+
+  isSupported(): boolean {
+    return getAudioContextCtor() !== null;
+  }
+
+  isActive(): boolean {
+    return this.oscillator !== null;
+  }
+
+  /** Create or resume the audio context. Call from a user gesture. */
+  prime(): void {
+    const Ctor = getAudioContextCtor();
+    if (!Ctor) return;
+    try {
+      this.context ??= new Ctor();
+      if (this.context.state === 'suspended') void this.context.resume();
+    } catch (error) {
+      console.error('[siren] could not initialise audio', error);
+    }
+  }
+
   play(): void {
-    if (this.isPlaying) return;
+    if (this.oscillator) return;
+    this.prime();
+    const ctx = this.context;
+    if (!ctx) return;
 
     try {
-      this.audioContext = new AudioContext();
-      this.oscillator = this.audioContext.createOscillator();
-      this.gainNode = this.audioContext.createGain();
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = 'square';
+      oscillator.frequency.setValueAtTime(SOS_CONFIG.sirenFrequency, ctx.currentTime);
+      gain.gain.setValueAtTime(0.6, ctx.currentTime);
+      oscillator.connect(gain).connect(ctx.destination);
+      oscillator.start();
+      this.oscillator = oscillator;
+      this.gain = gain;
 
-      this.oscillator.type = 'sine';
-      this.oscillator.frequency.setValueAtTime(
-        SOS_CONFIG.sirenFrequency,
-        this.audioContext.currentTime
-      );
-
-      this.gainNode.gain.setValueAtTime(1.0, this.audioContext.currentTime);
-
-      this.oscillator.connect(this.gainNode);
-      this.gainNode.connect(this.audioContext.destination);
-
-      this.oscillator.start();
-      this.isPlaying = true;
-
-      // Alternate frequency for siren effect (1000Hz ↔ 800Hz)
-      this.intervalId = setInterval(() => {
-        if (this.oscillator && this.audioContext) {
-          const currentFreq = this.oscillator.frequency.value;
-          const newFreq = currentFreq === SOS_CONFIG.sirenFrequency ? 800 : SOS_CONFIG.sirenFrequency;
-          this.oscillator.frequency.setValueAtTime(newFreq, this.audioContext.currentTime);
-        }
+      let high = true;
+      this.toneTimer = setInterval(() => {
+        high = !high;
+        oscillator.frequency.setValueAtTime(
+          high ? SOS_CONFIG.sirenFrequency : LOW_FREQUENCY,
+          ctx.currentTime
+        );
       }, 500);
 
-      // Auto-stop after duration
-      setTimeout(() => this.stop(), SOS_CONFIG.sirenDuration * 1000);
+      this.autoStopTimer = setTimeout(() => this.stop(), SOS_CONFIG.sirenDuration * 1000);
+      this.emit(true);
     } catch (error) {
-      console.error('Failed to play siren:', error);
+      console.error('[siren] failed to play', error);
+      this.stop();
     }
   }
 
-  /**
-   * Stop siren sound
-   */
   stop(): void {
-    if (!this.isPlaying) return;
+    if (this.toneTimer) clearInterval(this.toneTimer);
+    if (this.autoStopTimer) clearTimeout(this.autoStopTimer);
+    this.toneTimer = null;
+    this.autoStopTimer = null;
 
+    const wasPlaying = this.oscillator !== null;
     try {
-      if (this.intervalId) {
-        clearInterval(this.intervalId);
-        this.intervalId = null;
-      }
-
-      if (this.oscillator) {
-        this.oscillator.stop();
-        this.oscillator.disconnect();
-        this.oscillator = null;
-      }
-
-      if (this.gainNode) {
-        this.gainNode.disconnect();
-        this.gainNode = null;
-      }
-
-      if (this.audioContext) {
-        this.audioContext.close();
-        this.audioContext = null;
-      }
-
-      this.isPlaying = false;
-    } catch (error) {
-      console.error('Failed to stop siren:', error);
+      this.oscillator?.stop();
+    } catch {
+      /* already stopped */
     }
+    this.oscillator?.disconnect();
+    this.gain?.disconnect();
+    this.oscillator = null;
+    this.gain = null;
+    // The context is kept (not closed) so a later play() still has gesture permission.
+    if (wasPlaying) this.emit(false);
   }
 
-  /**
-   * Check if siren is currently playing
-   */
-  isActive(): boolean {
-    return this.isPlaying;
+  subscribe(listener: (playing: boolean) => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
   }
 
-  /**
-   * Check if Web Audio API is supported
-   */
-  isSupported(): boolean {
-    return 'AudioContext' in window || 'webkitAudioContext' in window;
+  private emit(playing: boolean): void {
+    for (const listener of this.listeners) listener(playing);
   }
 }
 

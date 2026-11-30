@@ -17,7 +17,7 @@ interface SOSState {
   triggerSOS: (triggeredBy: 'button' | 'widget' | 'shake') => void;
   cancelSOS: () => void;
   updateCountdown: (countdown: number) => void;
-  activateSOS: (location: { lat: number; lng: number; accuracy: number }) => void;
+  activateSOS: (location: { lat: number; lng: number; accuracy: number }, userId: string) => void;
   deactivateSOS: () => void;
   updateLiveLocation: (location: { lat: number; lng: number; accuracy: number; battery: number }) => void;
   endSession: () => void;
@@ -49,7 +49,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
 
   cancelSOS: () => {
     const { currentEvent } = get();
-    
+
     if (currentEvent) {
       set((state) => ({
         isActive: false,
@@ -71,9 +71,9 @@ export const useSOSStore = create<SOSState>((set, get) => ({
     set({ countdown });
   },
 
-  activateSOS: (location) => {
+  activateSOS: (location, userId) => {
     const { currentEvent } = get();
-    
+
     if (!currentEvent) return;
 
     const sessionId = generateId();
@@ -81,7 +81,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
 
     const liveSession: LiveSession = {
       id: sessionId,
-      userId: 'current-user', // Replace with actual user ID
+      userId,
       startedAt: now,
       expiresAt: now + SOS_CONFIG.sessionDuration * 1000,
       active: true,
@@ -96,7 +96,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
       ],
     };
 
-    set((state) => ({
+    set(() => ({
       currentEvent: currentEvent
         ? {
             ...currentEvent,
@@ -110,7 +110,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
 
   deactivateSOS: () => {
     const { currentEvent } = get();
-    
+
     if (currentEvent) {
       set((state) => ({
         isActive: false,
@@ -142,9 +142,7 @@ export const useSOSStore = create<SOSState>((set, get) => ({
 
   endSession: () => {
     set((state) => ({
-      liveSession: state.liveSession
-        ? { ...state.liveSession, active: false }
-        : null,
+      liveSession: state.liveSession ? { ...state.liveSession, active: false } : null,
     }));
   },
 }));
