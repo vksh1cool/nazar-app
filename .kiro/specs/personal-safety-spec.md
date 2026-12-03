@@ -145,6 +145,12 @@ interface LiveSession {
 }
 ```
 
+> **As built (web app, 3 Dec 2026, written with Claude Code):** a browser cannot send an SMS on its
+> own and there is no SNS backend yet. After the countdown, the SOS screen shows **Text my location**:
+> an `sms:` link that opens the phone's SMS app with saved trusted contacts (if any) and a prefilled
+> message with a Google Maps link. The user presses Send. Code: `web-app/src/components/SOS/sosMessage.ts`.
+> The live-tracking link is left out until a live-tracking page exists. Tests: `npm run test:sos`.
+
 ### 3. Emergency Call to 112 (Priority: MUST)
 
 #### 3.1 Auto-Dialer

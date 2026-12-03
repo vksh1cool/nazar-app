@@ -288,6 +288,10 @@ On Android only, in Drive Mode:
 - Calibration per device
 - **MVP Decision:** Provide "Simulate Bump" button in demo
 
+> **As built (3 Dec 2026, written with Claude Code):** Drive Mode has a **Simulate bump** button
+> (labelled "demo"). It logs an unverified pothole at the current GPS fix, or confirms a known
+> pothole within 25 m, and speaks "Bump detected". No accelerometer or auto-photo yet.
+
 ### 8. Traffic Jam Detection (Priority: COULD - Fake for Demo)
 
 #### 8.1 Real Implementation (Future)
@@ -314,6 +318,13 @@ interface JamData {
   estimatedClearTime?: number;
 }
 ```
+
+> **As built (3 Dec 2026, written with Claude Code):** smaller than 8.2 so it reads on a phone.
+> Demo tools (tap the profile button) -> **Simulate traffic jam** puts 8 fake riders 350 m ahead
+> and brakes them. `detectJam()` (`web-app/src/lib/jam/detectJam.ts`) flags 5+ riders under
+> 10 km/h within 150 m, logs a verified jam report (so Drive Mode speaks the jam alert) and adds
+> an officer alert. **Open officer screen** lists alerts with an Acknowledge button. No route
+> link, severity or ETA yet. The UI labels all of it as simulated.
 
 #### 8.3 Officer Alert
 ```typescript
