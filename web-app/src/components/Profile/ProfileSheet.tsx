@@ -11,6 +11,7 @@ import { MAP_CONFIG, ROLE_CONFIG } from '../../utils/constants';
 import { cx } from '../../utils/cx';
 import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
+import { TrustedContactsForm } from './TrustedContactsForm';
 
 /** localStorage namespaces holding demo data (see lib/cache/persistentCache.ts). */
 const DEMO_DATA_PREFIXES = ['nazar:mock-server:', 'nazar:outbox:', 'nazar:reports:'];
@@ -176,6 +177,13 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
             ]}
             onChange={chooseLanguage}
           />
+        </Row>
+
+        <Row title="SOS contacts">
+          <p className="text-xs text-zinc-500">
+            SOS prepares a text with your location for them. You press send in your SMS app.
+          </p>
+          <TrustedContactsForm />
         </Row>
 
         <Row title="Civic points">

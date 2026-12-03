@@ -15,8 +15,11 @@ interface UserState {
   user: User | null;
   isAuthenticated: boolean;
   prefs: UserPrefs;
+  /** First-run sheet finished (or skipped). Never shown again. */
+  onboarded: boolean;
 
   // Actions
+  setOnboarded: () => void;
   setRole: (role: UserRole) => void;
   /** Persisted, and applied to the voice at once. */
   setVoiceLanguage: (lang: VoiceLanguage) => void;
@@ -36,8 +39,11 @@ export const useUserStore = create<UserState>()(
       user: null,
       isAuthenticated: false,
       prefs: { voiceLanguage: 'en' },
+      onboarded: false,
 
       // Actions
+      setOnboarded: () => set({ onboarded: true }),
+
       setRole: (role) => set((state) => ({ user: state.user ? { ...state.user, role } : null })),
 
       setVoiceLanguage: (voiceLanguage) => {

@@ -156,6 +156,12 @@ export function DriveModeView() {
         )}
       </div>
 
+      {!speechService.isSupported() && (
+        <p className="mb-3 rounded-2xl bg-white/10 px-4 py-3 text-sm text-zinc-200">
+          Voice alerts are not available in this browser. The screen will still show hazards ahead.
+        </p>
+      )}
+
       {/* Latest alert */}
       {showAlert && lastAlert && alertMeta && AlertIcon && (
         <div

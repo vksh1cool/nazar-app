@@ -13,8 +13,8 @@ import { useMapStore, initReportsSync } from './store/mapStore';
 import { useUserStore } from './store/userStore';
 import { useSOSStore } from './store/sosStore';
 import { speechService } from './services/speech.service';
-import { checkBrowserSupport, generateId } from './utils/helpers';
-import { toast } from './store/toastStore';
+import { generateId } from './utils/helpers';
+import { FirstRunSheet } from './components/Onboarding/FirstRunSheet';
 
 function useBootstrap() {
   const user = useUserStore((s) => s.user);
@@ -33,14 +33,6 @@ function useBootstrap() {
   // The saved voice language applies from the first alert.
   useEffect(() => speechService.setLanguage(voiceLanguage), [voiceLanguage]);
 
-  // Missing capabilities degrade features; they never block the app (SOS must stay usable).
-  useEffect(() => {
-    const { missing } = checkBrowserSupport();
-    if (missing.length > 0) {
-      toast.warning('Some features are limited in this browser', `Unavailable: ${missing.join(', ')}.`);
-    }
-  }, []);
-
   // Repository -> store sync and offline outbox auto-flush.
   useEffect(() => initReportsSync(), []);
 
@@ -55,6 +47,7 @@ function App() {
   const driveMode = useMapStore((s) => s.driveMode);
   const sosActive = useSOSStore((s) => s.isActive);
   const role = useUserStore((s) => s.user?.role);
+  const onboarded = useUserStore((s) => s.onboarded);
 
   // Officer mode: the inbox is Home. SOS stays on every screen.
   if (role === 'officer') {
@@ -88,6 +81,7 @@ function App() {
       </div>
 
       {!driveMode && <ReportDetailsSheet />}
+      {!onboarded && !sosActive && <FirstRunSheet />}
       {sosActive && <SOSOverlay />}
       <Toaster />
     </div>

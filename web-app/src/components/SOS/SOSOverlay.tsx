@@ -65,6 +65,7 @@ export function SOSOverlay() {
   const activateSOS = useSOSStore((s) => s.activateSOS);
   const deactivateSOS = useSOSStore((s) => s.deactivateSOS);
   const user = useUserStore((s) => s.user);
+  const contactCount = user?.trustedContacts.length ?? 0;
 
   const [active, setActive] = useState<ActiveState | null>(null);
   const [sirenOn, setSirenOn] = useState(sirenService.isActive());
@@ -102,7 +103,8 @@ export function SOSOverlay() {
     activateSOS(location, user?.id ?? 'anonymous');
     // Read after activation: the live session id only exists now.
     const sessionId = useSOSStore.getState().liveSession?.id;
-    const contacts = user?.trustedContacts.filter((c) => c.verified) ?? [];
+    // Every saved contact: "verified" only means the user typed it in.
+    const contacts = user?.trustedContacts ?? [];
 
     // The browser cannot send an SMS by itself: the message is prefilled into
     // the phone's SMS app via an `sms:` link (see "Text my location" below).
@@ -200,7 +202,9 @@ export function SOSOverlay() {
           Calling {REGION_CONFIG.emergencyNumber} in {countdown}s
         </h2>
         <p className="mt-2 max-w-xs text-center text-red-100">
-          Your location will be shared with trusted contacts and a siren will sound.
+          {contactCount > 0
+            ? `Your location will be ready to text to ${contactCount} ${contactCount === 1 ? 'contact' : 'contacts'}.`
+            : 'A siren will sound.'}
         </p>
 
         <button
