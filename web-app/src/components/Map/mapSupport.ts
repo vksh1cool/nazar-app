@@ -3,7 +3,9 @@
 
 import { lazy } from 'react';
 
-export const LazyNazarMap = lazy(() => import('./NazarMap'));
+export const loadNazarMap = () => lazy(() => import('./NazarMap'));
+
+export const LazyNazarMap = loadNazarMap();
 
 export function hasWebGL(): boolean {
   try {

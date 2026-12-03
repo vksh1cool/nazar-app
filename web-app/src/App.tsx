@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, useEffect } from 'react';
 import { MapView } from './components/Map/MapView';
 import { ReportsPanel } from './components/Map/ReportsPanel';
 import { ReportButton } from './components/Report/ReportButton';
@@ -13,6 +13,7 @@ import { useSOSStore } from './store/sosStore';
 import { speechService } from './services/speech.service';
 import { generateId } from './utils/helpers';
 import { FirstRunSheet } from './components/Onboarding/FirstRunSheet';
+import { LazyBoundary } from './components/ui/LazyBoundary';
 
 // Screens most riders never open load on demand (UI-DIET-SPEC 7 item 6). SOS stays eager.
 const DriveModeView = lazy(() =>
@@ -57,9 +58,9 @@ function App() {
   if (role === 'officer') {
     return (
       <div className="relative h-full w-full overflow-hidden">
-        <Suspense fallback={null}>
+        <LazyBoundary>
           <OfficerView />
-        </Suspense>
+        </LazyBoundary>
         <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-dock flex justify-end px-3 pt-3">
           <SOSButton />
         </div>
@@ -72,9 +73,9 @@ function App() {
   return (
     <div className="relative h-full w-full overflow-hidden">
       {driveMode ? (
-        <Suspense fallback={null}>
+        <LazyBoundary onDismiss={() => useMapStore.getState().setDriveMode(false)}>
           <DriveModeView />
-        </Suspense>
+        </LazyBoundary>
       ) : (
         <MapView />
       )}

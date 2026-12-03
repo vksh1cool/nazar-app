@@ -5,7 +5,7 @@
 import { Suspense, useEffect, useState } from 'react';
 import { MAP_CONFIG } from '../../utils/constants';
 import { LegacyProximityMap } from './LegacyProximityMap';
-import { hasWebGL, LazyNazarMap } from './mapSupport';
+import { hasWebGL, LazyNazarMap, loadNazarMap } from './mapSupport';
 import { MapErrorBoundary } from './MapErrorBoundary';
 
 const FALLBACK_NOTICE = 'Street map unavailable. Showing the simple radar view.';
@@ -14,6 +14,8 @@ type Broken = null | 'style' | 'webgl';
 
 export function MapView() {
   const [broken, setBroken] = useState<Broken>(() => (hasWebGL() ? null : 'webgl'));
+  // A failed chunk load is cached inside lazy(), so recovery needs a fresh one.
+  const [StreetMap, setStreetMap] = useState(() => LazyNazarMap);
 
   useEffect(() => {
     if (broken !== 'style') return;
@@ -21,7 +23,10 @@ export function MapView() {
     const probe = async () => {
       try {
         const res = await fetch(MAP_CONFIG.styleUrls.day, { cache: 'no-store' });
-        if (alive && res.ok) setBroken(null);
+        if (alive && res.ok) {
+          setStreetMap(() => loadNazarMap());
+          setBroken(null);
+        }
       } catch {
         /* still down; try again later */
       }
@@ -40,7 +45,7 @@ export function MapView() {
   return (
     <MapErrorBoundary key="street-map" onError={() => setBroken('style')}>
       <Suspense fallback={<div className="map-grid absolute inset-0 z-map" aria-busy />}>
-        <LazyNazarMap mode="browse" onUnavailable={setBroken} />
+        <StreetMap mode="browse" onUnavailable={setBroken} />
       </Suspense>
     </MapErrorBoundary>
   );

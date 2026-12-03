@@ -1,10 +1,11 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, useState } from 'react';
 import { Eye, Navigation, Square } from 'lucide-react';
 import { useUserStore } from '../../store/userStore';
 import { useMapStore } from '../../store/mapStore';
 import { useDemoStore } from '../../store/demoStore';
 import { speechService } from '../../services/speech.service';
 import { SyncStatus } from './SyncStatus';
+import { LazyBoundary } from '../ui/LazyBoundary';
 const ProfileSheet = lazy(() => import('../Profile/ProfileSheet').then((m) => ({ default: m.ProfileSheet })));
 import { Button } from '../ui/Button';
 
@@ -98,9 +99,9 @@ export function AppHeader() {
       </div>
       {!driveMode && <SyncStatus className="pointer-events-auto mt-2 sm:hidden" />}
       {profileOpen && (
-        <Suspense fallback={null}>
+        <LazyBoundary onDismiss={() => setProfileOpen(false)}>
           <ProfileSheet onClose={() => setProfileOpen(false)} />
-        </Suspense>
+        </LazyBoundary>
       )}
     </header>
   );

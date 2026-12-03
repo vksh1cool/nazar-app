@@ -1,5 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { LazyBoundary } from '../ui/LazyBoundary';
 const ReportModal = lazy(() => import('./ReportModal').then((m) => ({ default: m.ReportModal })));
 
 export function ReportButton() {
@@ -18,9 +19,9 @@ export function ReportButton() {
       </button>
 
       {isOpen && (
-        <Suspense fallback={null}>
+        <LazyBoundary onDismiss={() => setIsOpen(false)}>
           <ReportModal onClose={() => setIsOpen(false)} />
-        </Suspense>
+        </LazyBoundary>
       )}
     </>
   );
