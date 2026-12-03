@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_EMERGENCY_NUMBER?: string;
   readonly VITE_DEFAULT_LAT?: string;
   readonly VITE_DEFAULT_LNG?: string;
+  readonly VITE_MAP_STYLE_DAY?: string;
+  readonly VITE_MAP_STYLE_NIGHT?: string;
 }
 
 interface ImportMeta {

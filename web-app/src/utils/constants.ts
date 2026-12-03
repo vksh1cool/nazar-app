@@ -15,6 +15,22 @@ export const MAP_CONFIG = {
   /** Selectable radii (metres) for the proximity map, closest first. */
   viewRadii: [500, 1000, 2000, 5000],
   defaultViewRadius: 2000,
+  /** OpenFreeMap public instance: free, no key, no cookies. Override per env. */
+  styleUrls: {
+    day: import.meta.env.VITE_MAP_STYLE_DAY ?? 'https://tiles.openfreemap.org/styles/liberty',
+    night: import.meta.env.VITE_MAP_STYLE_NIGHT ?? 'https://tiles.openfreemap.org/styles/dark',
+  },
+  styleTimeoutMs: 8000,
+  /** Retry the street map this often while the radar fallback is showing. */
+  styleRetryMs: 30_000,
+  minZoom: 9,
+  maxZoom: 19,
+  /** India overview until we have a GPS fix. */
+  noLocationZoom: REGION_CONFIG.mapZoom,
+  /** Local device clock; India is one time zone. */
+  nightFromHour: 19,
+  nightToHour: 6,
+  drive: { pitch: 55, resumeFollowMs: 8000, zoomSlow: 17, zoomMid: 16, zoomFast: 15 },
 };
 
 export const REPORT_CONFIG = {
