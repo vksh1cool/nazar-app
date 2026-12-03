@@ -13,6 +13,7 @@ import {
   CircleX,
   LoaderCircle,
   MapPin,
+  MessageSquareText,
   Phone,
   Siren,
   Users,
@@ -28,6 +29,7 @@ import { locationService } from '../../services/location.service';
 import { sirenService } from '../../services/siren.service';
 import { REGION_CONFIG, SOS_CONFIG } from '../../utils/constants';
 import { cx } from '../../utils/cx';
+import { buildSmsHref, buildSosMessage } from './sosMessage';
 
 const FRESH_FIX_MS = 30_000;
 const RING_RADIUS = 88;
@@ -40,6 +42,8 @@ interface ActiveState {
   locationState: StepState;
   contactsNotified: number;
   contactsState: StepState;
+  /** Prefilled `sms:` link once the location is known. */
+  smsHref?: string;
 }
 
 async function resolveLocation(): Promise<Location> {
@@ -100,28 +104,20 @@ export function SOSOverlay() {
     const sessionId = useSOSStore.getState().liveSession?.id;
     const contacts = user?.trustedContacts.filter((c) => c.verified) ?? [];
 
-    if (contacts.length > 0) {
-      const message = [
-        `EMERGENCY: ${user?.name ?? 'A Nazar user'} needs help.`,
-        `Location: https://maps.google.com/?q=${location.lat.toFixed(5)},${location.lng.toFixed(5)}`,
-        sessionId ? `Live tracking: https://nazar.app/live/${sessionId}` : '',
-        'Sent automatically by the Nazar app.',
-      ]
-        .filter(Boolean)
-        .join('\n');
-      // SMS delivery is a backend responsibility (SNS); logged until it is wired up.
-      console.info(
-        '[sos] would notify',
-        contacts.map((c) => c.phone),
-        message
-      );
-    }
+    // The browser cannot send an SMS by itself: the message is prefilled into
+    // the phone's SMS app via an `sms:` link (see "Text my location" below).
+    const smsHref = buildSmsHref(
+      contacts.map((c) => c.phone),
+      buildSosMessage(user?.name, location)
+    );
+    if (sessionId) console.info('[sos] session', sessionId);
 
     setActive({
       location,
       locationState: 'done',
       contactsNotified: contacts.length,
       contactsState: contacts.length > 0 ? 'done' : 'skipped',
+      smsHref,
     });
   }, [activateSOS, deactivateSOS, user]);
 
@@ -273,10 +269,10 @@ export function SOSOverlay() {
               active.contactsState === 'pending'
                 ? 'Waiting for location...'
                 : active.contactsState === 'done'
-                  ? `${active.contactsNotified} notified with your live location`
+                  ? `${active.contactsNotified} added to the text below`
                   : active.contactsState === 'skipped'
-                    ? 'None set up yet'
-                    : 'Could not notify without a location'
+                    ? 'None saved. Pick who to text below.'
+                    : 'Could not text without a location'
             }
           />
           <li className="flex items-center gap-3 px-4 py-3.5">
@@ -298,6 +294,15 @@ export function SOSOverlay() {
         </ul>
 
         <div className="mt-auto space-y-3 pt-8">
+          {active.smsHref && (
+            <a
+              href={active.smsHref}
+              className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-white text-lg font-bold text-red-700 shadow-xl"
+            >
+              <MessageSquareText size={22} aria-hidden />
+              Text my location
+            </a>
+          )}
           <a
             href={`tel:${REGION_CONFIG.emergencyNumber}`}
             className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-white text-lg font-bold text-red-700 shadow-xl"
