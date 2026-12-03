@@ -9,6 +9,7 @@ Built for the Kiroween 2026 hackathon with Kiro AI.
 - **Civic map** - report potholes, garbage and jams with a photo and GPS location. Reports become verified after 3 community confirmations.
 - **Drive Mode** - voice alerts in English or Hindi for verified hazards ahead ("Pothole on the left in 80 meters").
 - **SOS** - 5-second cancellable countdown, then calls 112, sounds a siren and shares your location with trusted contacts.
+- **Street map** - MapLibre GL + OpenFreeMap (keyless, OpenStreetMap data): street names, road classes, one-way arrows, flyovers. Clustered pins: grey unverified, red confirmed. Day and night styles; falls back to a simple radar view if the map cannot load.
 - **Offline-first** - reports are cached, and new reports queue while offline and sync automatically.
 
 ## Quick start

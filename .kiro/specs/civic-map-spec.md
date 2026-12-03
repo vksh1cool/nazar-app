@@ -13,6 +13,14 @@ The Civic Map module enables citizens to report, verify, and track civic issues 
 - **User location:** Auto-center on user's current location when permission granted
 - **Bounds:** Restrict to country bounds (configurable per region)
 
+> **As built (3 Dec 2026, written with Claude Code):** MapLibre GL 5.24.1 via react-map-gl 8.1.3,
+> tiles and styles from the OpenFreeMap public instance (no key). Day = `liberty`, night = `dark`,
+> auto by device clock (19:00 to 06:00) with a sun/moon button. Lazy-loaded chunk so SOS and Report
+> never wait. Min zoom 9 once located (India overview before a fix). Boundary layers are dropped
+> (owner to confirm). No lane counts: the OpenMapTiles schema has none. If WebGL or the style fails,
+> the old radar view (`LegacyProximityMap`) shows with a notice and the street map retries every 30 s.
+> Design: `docs/specs-2026-12-03/MAP-SPEC.md`. Code: `web-app/src/components/Map/NazarMap.tsx`.
+
 ```typescript
 interface MapConfig {
   center: { lat: number; lng: number };
@@ -37,11 +45,20 @@ Three marker types with distinct colors/icons:
 - **Red/Yellow/Orange:** Verified (3+ confirmations)
 - **Green:** Resolved (marked fixed by authority)
 
+> **As built (3 Dec 2026, written with Claude Code):** pin colour is status only: grey = unverified,
+> red = confirmed (verified or in progress), resolved = red at 45 % opacity. The type is the white
+> glyph inside the pin (same lucide icons as the list). Amber dot = still in the offline outbox.
+> In Drive Mode the hazard being spoken gets a red halo.
+
 #### 1.3 Marker Clustering
 - Cluster when zoom < 12
 - Show count badge on cluster
 - Expand on click
 - Color cluster by dominant report type
+
+> **As built (3 Dec 2026, written with Claude Code):** MapLibre GeoJSON clustering up to zoom 15
+> (radius 48 px). Cluster is red if any member is confirmed, else grey, with the count inside.
+> Tap zooms in to split it. Drive Mode (zoom 15 to 17) shows every pin on its own.
 
 ### 2. Report Submission (Priority: MUST)
 

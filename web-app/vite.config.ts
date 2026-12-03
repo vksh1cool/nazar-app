@@ -41,15 +41,26 @@ export default defineConfig({
               cacheableResponse: { statuses: [0, 200] }
             }
           },
+          // OpenFreeMap (MAP-SPEC 9): only tiles the user actually viewed are
+          // cached. No prefetch or bulk download (their terms forbid it).
           {
-            urlPattern: /^https:\/\/maps\.googleapis\.com\/.*/i,
+            // Style JSON + TileJSON
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(styles|planet)(\/[^/]*)?$/i,
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'ofm-style',
+              networkTimeoutSeconds: 3,
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 7 }
+            }
+          },
+          {
+            // Versioned vector tiles, fonts and sprites (10-year cache-control upstream)
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(planet\/.+\.pbf|fonts\/.+|sprites\/.+)$/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'google-maps-cache',
-              expiration: {
-                maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 7 // 7 days
-              }
+              cacheName: 'ofm-tiles',
+              expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 7 },
+              cacheableResponse: { statuses: [0, 200] }
             }
           },
           {

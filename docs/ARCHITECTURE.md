@@ -60,7 +60,7 @@ Nazar is built as a modern, cloud-native application with a React PWA frontend, 
 ┌────────────────────────────────────────────────────┐
 │          External Services                          │
 │                                                     │
-│  - Google Maps API (or Mapbox)                     │
+│  - MapLibre GL + OpenFreeMap (keyless)             │
 │  - 112 Emergency System (phone dialer)             │
 │  - SMS Gateway (SNS)                               │
 └────────────────────────────────────────────────────┘
@@ -336,8 +336,10 @@ ws.onmessage = (event) => {
 
 ### 4. External Integrations
 
-#### 4.1 Google Maps (or Mapbox)
-- **Map rendering**: Base map tiles
+#### 4.1 Map: MapLibre GL + OpenFreeMap (keyless) — as built 3 Dec 2026
+- **Map rendering**: MapLibre GL 5.24.1 with OpenFreeMap vector tiles (OpenStreetMap data). No API key, no cookies, no paid service. Day style `liberty`, night style `dark`. Shows road classes, one-way arrows, flyovers, tunnels and street names. The tiles carry **no lane counts**, so the app never claims them.
+- **Fallback**: no WebGL or style failure shows the legacy radar view (`LegacyProximityMap`).
+- *Planned, not built:* the items below.
 - **Geocoding**: Address lookup
 - **Directions**: Route to jam for officers
 - **Places API**: Auto-complete ward office addresses
