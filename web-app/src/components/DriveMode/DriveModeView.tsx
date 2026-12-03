@@ -1,7 +1,7 @@
 // Drive Mode: glanceable, high-contrast UI for riders with a mounted phone.
 
 import { Suspense, useEffect, useState } from 'react';
-import { Bell, CircleCheck, Navigation, Satellite } from 'lucide-react';
+import { Bell, CircleCheck, Navigation } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 import { useDemoStore } from '../../store/demoStore';
 import { speechService } from '../../services/speech.service';
@@ -43,30 +43,32 @@ export function DriveModeView() {
   const AlertIcon = alertMeta?.icon;
 
   return (
-    <div className="absolute inset-0 z-map flex flex-col overflow-hidden bg-zinc-950 px-4 pb-28 pt-24 text-white sm:px-6">
+    <div
+      data-theme="dark"
+      className="absolute inset-0 z-map flex flex-col overflow-hidden bg-canvas px-4 pb-28 pt-24 text-ink sm:px-6"
+    >
       {/* Status strip */}
       <div className="flex flex-wrap items-center gap-2">
         <span
           className={cx(
             'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium',
-            error ? 'bg-red-500/15 text-red-300' : 'bg-white/10 text-zinc-200'
+            error ? 'bg-danger-soft text-ink' : 'bg-surface text-ink-2'
           )}
           role="status"
         >
-          <Satellite size={16} aria-hidden />
           {error ? error : accuracy !== null ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
         </span>
-        <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium text-zinc-200">
+        <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-medium text-ink-2">
           <Bell size={16} aria-hidden />
           {alertsGiven} {alertsGiven === 1 ? 'alert' : 'alerts'}
         </span>
       </div>
 
       {/* Road map with speed and heading on top */}
-      <div className="relative my-3 min-h-[200px] flex-1 overflow-hidden rounded-3xl bg-zinc-900 ring-1 ring-white/10">
+      <div className="relative my-3 min-h-[200px] flex-1 overflow-hidden rounded-xl border border-line bg-surface">
         {mapOk && (
           <MapErrorBoundary onError={() => setMapOk(false)}>
-            <Suspense fallback={<div className="absolute inset-0 bg-zinc-900" aria-busy />}>
+            <Suspense fallback={<div className="absolute inset-0 bg-surface" aria-busy />}>
               <LazyNazarMap
                 mode="drive"
                 heading={heading}
@@ -78,29 +80,29 @@ export function DriveModeView() {
           </MapErrorBoundary>
         )}
         <div className="pointer-events-none absolute left-3 top-3 z-controls flex flex-col items-start gap-2">
-          <div className="rounded-2xl bg-zinc-950/75 px-3 py-1.5 backdrop-blur" aria-live="off">
-            <span className="text-5xl font-bold leading-none tabular">{Math.round(speedKmh)}</span>
-            <span className="ml-1 text-sm font-medium text-zinc-400">km/h</span>
+          <div className="rounded-xl bg-surface px-3 py-1.5" aria-live="off">
+            <span className="text-5xl font-semibold leading-none tabular">{Math.round(speedKmh)}</span>
+            <span className="ml-1 text-sm font-medium text-ink-2">km/h</span>
           </div>
         </div>
-        <p className="pointer-events-none absolute right-3 top-3 z-controls inline-flex items-center gap-1.5 rounded-full bg-zinc-950/75 px-3 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur">
+        <p className="pointer-events-none absolute right-3 top-3 z-controls inline-flex items-center gap-1.5 rounded-xl bg-surface px-3 py-1.5 text-xs font-medium text-ink-2">
           <Navigation
             size={14}
-            className="text-sky-400 transition-transform duration-500"
+            className="text-ink-2"
             style={{ transform: `rotate(${heading ?? 0}deg)` }}
             aria-hidden
           />
           {heading === null ? 'Heading unknown' : `Heading ${CARDINALS[Math.round(heading / 45) % 8]}`}
         </p>
         {!mapOk && (
-          <p className="absolute inset-x-0 bottom-3 text-center text-xs text-zinc-500">
+          <p className="absolute inset-x-0 bottom-3 text-center text-xs text-ink-2">
             Map unavailable. Voice alerts still work.
           </p>
         )}
       </div>
 
       {!speechService.isSupported() && (
-        <p className="mb-3 rounded-2xl bg-white/10 px-4 py-3 text-sm text-zinc-200">
+        <p className="mb-3 rounded-xl bg-surface px-4 py-3 text-sm text-ink-2">
           Voice alerts are not available in this browser. The screen will still show hazards ahead.
         </p>
       )}
@@ -109,15 +111,14 @@ export function DriveModeView() {
       {showAlert && lastAlert && alertMeta && AlertIcon && (
         <div
           role="alert"
-          className="mb-4 flex animate-sheet-up items-center gap-4 rounded-3xl p-5 text-white shadow-2xl"
-          style={{ background: alertMeta.hex }}
+          className="mb-4 flex items-center gap-4 rounded-xl border-l-4 border-danger bg-surface p-4"
         >
-          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white/20">
-            <AlertIcon size={34} strokeWidth={2.25} aria-hidden />
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-subtle text-danger">
+            <AlertIcon size={32} strokeWidth={2.25} aria-hidden />
           </span>
           <div className="min-w-0">
-            <p className="text-2xl font-bold leading-tight">{alertMeta.label} ahead</p>
-            <p className="mt-1 text-lg font-medium text-white/90">
+            <p className="text-xl font-semibold leading-tight text-ink">{alertMeta.label} ahead</p>
+            <p className="mt-1 text-base font-medium text-ink-2">
               {formatDistance(lastAlert.distance)}
               {lastAlert.side !== 'unknown' && ` · ${SIDE_LABEL[lastAlert.side]}`}
             </p>
@@ -128,12 +129,12 @@ export function DriveModeView() {
       {/* Hazards ahead */}
       <section
         aria-label="Verified hazards ahead"
-        className="rounded-3xl bg-white/[0.06] p-4 ring-1 ring-white/10"
+        className="rounded-xl border border-line bg-surface p-4"
       >
-        <h2 className="mb-2 text-sm font-semibold text-zinc-400">Ahead (verified, within 300 m)</h2>
+        <h2 className="mb-2 text-sm font-semibold text-ink-2">Ahead (verified, within 300 m)</h2>
         {nearby.length === 0 ? (
-          <p className="flex items-center gap-2 py-2 text-base font-medium text-zinc-200">
-            <CircleCheck size={20} className="text-emerald-400" aria-hidden />
+          <p className="flex items-center gap-2 py-2 text-base font-medium text-ink">
+            <CircleCheck size={20} className="text-ink-2" aria-hidden />
             Road looks clear. Ride safe.
           </p>
         ) : (
@@ -142,12 +143,12 @@ export function DriveModeView() {
               <li key={item.id} className="flex items-center gap-3">
                 <CategoryIcon type={item.type} size="sm" />
                 <span className="flex-1 font-semibold">{REPORT_TYPE_META[item.type].label}</span>
-                <span className="text-zinc-300 tabular">{formatDistance(distance)}</span>
+                <span className="text-ink-2 tabular">{formatDistance(distance)}</span>
               </li>
             ))}
           </ul>
         )}
-        <p className="mt-3 hidden border-t border-white/10 pt-3 text-xs text-zinc-500 [@media(min-height:740px)]:block">
+        <p className="mt-3 hidden border-t border-line pt-3 text-xs text-ink-2 [@media(min-height:740px)]:block">
           Mount your phone before riding. Alerts are spoken, so there is no need to look at the screen.
         </p>
       </section>

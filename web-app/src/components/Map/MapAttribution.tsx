@@ -12,9 +12,9 @@ const LINKS = [
 export function MapAttribution({ dark, className }: { dark?: boolean; className?: string }) {
   return (
     <p
+      data-theme={dark ? 'dark' : undefined}
       className={cx(
-        'absolute z-controls whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] leading-4 shadow-sm backdrop-blur',
-        dark ? 'bg-zinc-900/80 text-zinc-300' : 'bg-white/85 text-zinc-600',
+        'absolute z-controls whitespace-nowrap rounded-xl bg-surface/90 px-2 py-0.5 text-[11px] leading-4 text-ink-2',
         className
       )}
     >

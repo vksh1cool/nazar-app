@@ -1,13 +1,6 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert, X, type LucideIcon } from 'lucide-react';
-import { useToastStore, type ToastTone } from '../../store/toastStore';
-import { cx } from '../../utils/cx';
+import { CircleAlert, X } from 'lucide-react';
+import { useToastStore } from '../../store/toastStore';
 
-const toneStyles: Record<ToastTone, { icon: LucideIcon; className: string }> = {
-  success: { icon: CircleCheck, className: 'text-ink-2' },
-  error: { icon: CircleAlert, className: 'text-danger' },
-  warning: { icon: TriangleAlert, className: 'text-ink-2' },
-  info: { icon: Info, className: 'text-accent' },
-};
 
 export function Toaster() {
   const { toasts, dismiss } = useToastStore();
@@ -19,14 +12,14 @@ export function Toaster() {
       aria-relevant="additions"
     >
       {toasts.map((t) => {
-        const { icon: Icon, className } = toneStyles[t.tone];
         return (
           <div
             key={t.id}
             role={t.tone === 'error' ? 'alert' : 'status'}
-            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl bg-surface p-3.5 shadow-overlay ring-1 ring-line "
+            className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border border-line bg-surface p-3.5 shadow-overlay"
           >
-            <Icon size={20} className={cx('mt-0.5 shrink-0', className)} aria-hidden />
+            {/* Only errors carry a coloured icon (UI-DIET-SPEC 5). */}
+            {t.tone === 'error' && <CircleAlert size={20} className="mt-0.5 shrink-0 text-danger" aria-hidden />}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold text-ink">{t.title}</p>
               {t.description && <p className="mt-0.5 text-sm text-ink-2">{t.description}</p>}
@@ -34,7 +27,7 @@ export function Toaster() {
             <button
               type="button"
               onClick={() => dismiss(t.id)}
-              className="-m-1 grid h-8 w-8 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-subtle hover:text-ink"
+              className="-m-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-3 hover:bg-subtle hover:text-ink"
               aria-label="Dismiss notification"
             >
               <X size={16} aria-hidden />

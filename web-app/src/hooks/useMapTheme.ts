@@ -23,16 +23,27 @@ export function isNightHour(hour: number): boolean {
   return hour >= MAP_CONFIG.nightFromHour || hour < MAP_CONFIG.nightToHour;
 }
 
+const darkQuery = (): MediaQueryList | null =>
+  typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+/** Auto is night when the clock says night or the OS is in dark mode, so chrome and map agree. */
+const autoNight = () => isNightHour(new Date().getHours()) || darkQuery()?.matches === true;
+
 export function useMapTheme(): { theme: MapTheme; pref: ThemePref; cycle: () => void } {
   const [pref, setPref] = useState<ThemePref>(readPref);
-  const [night, setNight] = useState(() => isNightHour(new Date().getHours()));
+  const [night, setNight] = useState(autoNight);
 
   useEffect(() => {
     if (pref !== 'auto') return;
-    const tick = () => setNight(isNightHour(new Date().getHours()));
+    const tick = () => setNight(autoNight());
     tick();
     const id = window.setInterval(tick, 60_000);
-    return () => window.clearInterval(id);
+    const mq = darkQuery();
+    mq?.addEventListener?.('change', tick);
+    return () => {
+      window.clearInterval(id);
+      mq?.removeEventListener?.('change', tick);
+    };
   }, [pref]);
 
   const cycle = useCallback(() => {
@@ -48,5 +59,10 @@ export function useMapTheme(): { theme: MapTheme; pref: ThemePref; cycle: () => 
   }, []);
 
   const theme: MapTheme = pref === 'auto' ? (night ? 'night' : 'day') : pref;
+
+  // UI-DIET-SPEC 5: the app chrome follows the map theme (CSS variables flip on data-theme).
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme === 'night' ? 'dark' : 'light';
+  }, [theme]);
   return { theme, pref, cycle };
 }

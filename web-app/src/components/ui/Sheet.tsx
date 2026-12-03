@@ -61,7 +61,7 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
   }, []);
 
   return createPortal(
-    <div className="fixed inset-0 z-sheet flex items-end justify-center sm:items-center sm:p-6">
+    <div className="fixed inset-0 z-sheet flex items-end justify-center md:items-center md:p-6">
       <div
         className="absolute inset-0 bg-black/40"
         onClick={onClose}
@@ -75,11 +75,11 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cx(
-          'relative flex max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-xl bg-surface shadow-overlay outline-none sm:max-w-lg sm:rounded-xl',
+          'relative flex max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-xl bg-surface shadow-overlay outline-none md:max-w-md md:rounded-xl',
           className
         )}
       >
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden />
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line md:hidden" aria-hidden />
         <header className="flex items-start gap-3 px-5 pb-3 pt-4 sm:px-6 sm:pt-6">
           <div className="min-w-0 flex-1">
             {eyebrow}
@@ -95,7 +95,7 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
           <button
             type="button"
             onClick={onClose}
-            className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-subtle hover:text-ink"
+            className="-mr-2 -mt-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-subtle hover:text-ink"
             aria-label="Close"
           >
             <X size={20} aria-hidden />

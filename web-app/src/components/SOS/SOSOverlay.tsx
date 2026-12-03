@@ -168,9 +168,9 @@ export function SOSOverlay() {
         role="alertdialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="fixed inset-0 z-sos-overlay flex animate-fade-in flex-col items-center justify-center bg-red-600 px-6 text-white"
+        className="fixed inset-0 z-sos-overlay flex flex-col items-center justify-center bg-danger px-6 text-white"
       >
-        <p id={titleId} className="text-sm font-semibold uppercase tracking-[0.2em] text-red-100">
+        <p id={titleId} className="text-sm font-semibold uppercase tracking-[0.2em] text-white/80">
           Emergency SOS
         </p>
         <div className="relative my-8 grid place-items-center" aria-live="assertive">
@@ -196,12 +196,12 @@ export function SOSOverlay() {
               style={{ transition: 'stroke-dashoffset 1s linear' }}
             />
           </svg>
-          <span className="absolute text-7xl font-bold tabular">{countdown}</span>
+          <span className="absolute text-5xl font-semibold tabular">{countdown}</span>
         </div>
-        <h2 className="text-center text-2xl font-bold">
+        <h2 className="text-center text-xl font-semibold">
           Calling {REGION_CONFIG.emergencyNumber} in {countdown}s
         </h2>
-        <p className="mt-2 max-w-xs text-center text-red-100">
+        <p className="mt-2 max-w-xs text-center text-white/80">
           {contactCount > 0
             ? `Your location will be ready to text to ${contactCount} ${contactCount === 1 ? 'contact' : 'contacts'}.`
             : 'A siren will sound.'}
@@ -211,7 +211,7 @@ export function SOSOverlay() {
           ref={cancelRef}
           type="button"
           onClick={cancel}
-          className="mt-10 h-20 w-full max-w-sm rounded-3xl bg-white text-2xl font-bold text-red-700 shadow-xl transition-transform active:scale-[0.98]"
+          className="mt-10 h-20 w-full max-w-sm rounded-xl bg-white text-xl font-semibold text-danger"
         >
           Cancel
         </button>
@@ -232,21 +232,20 @@ export function SOSOverlay() {
       role="alertdialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-sos-overlay flex animate-fade-in flex-col overflow-y-auto bg-red-700 px-6 py-[max(2rem,env(safe-area-inset-top))] text-white"
+      className="fixed inset-0 z-sos-overlay flex flex-col overflow-y-auto bg-danger px-6 py-[max(2rem,env(safe-area-inset-top))] text-white"
     >
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col">
         <div className="mt-6 flex flex-col items-center text-center">
           <span className="relative grid h-20 w-20 place-items-center rounded-full bg-white/15">
-            <span className="absolute inset-0 animate-sos-ring rounded-full bg-white/30" aria-hidden />
             <Siren size={36} aria-hidden />
           </span>
-          <h2 id={titleId} className="mt-5 text-3xl font-bold">
+          <h2 id={titleId} className="mt-5 text-xl font-semibold">
             SOS active
           </h2>
-          <p className="mt-1 text-red-100">Move somewhere safe if you can. Help has been requested.</p>
+          <p className="mt-1 text-white/80">Move somewhere safe if you can. Help has been requested.</p>
         </div>
 
-        <ul className="mt-8 divide-y divide-white/10 rounded-2xl bg-white/10" aria-live="polite">
+        <ul className="mt-8 divide-y divide-white/10 rounded-xl bg-white/10" aria-live="polite">
           <StatusRow
             icon={Phone}
             label={`Emergency call to ${REGION_CONFIG.emergencyNumber}`}
@@ -285,12 +284,12 @@ export function SOSOverlay() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Siren</span>
-              <span className="block text-sm text-red-100">{sirenOn ? 'Sounding' : 'Off'}</span>
+              <span className="block text-sm text-white/80">{sirenOn ? 'Sounding' : 'Off'}</span>
             </span>
             <button
               type="button"
               onClick={() => (sirenOn ? sirenService.stop() : sirenService.play())}
-              className="h-10 rounded-xl bg-white/15 px-3 text-sm font-semibold hover:bg-white/25"
+              className="h-11 rounded-xl bg-white/15 px-3 text-sm font-semibold hover:bg-white/25"
             >
               {sirenOn ? 'Silence' : 'Sound'}
             </button>
@@ -301,7 +300,7 @@ export function SOSOverlay() {
           {active.smsHref && (
             <a
               href={active.smsHref}
-              className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-white text-lg font-bold text-red-700 shadow-xl"
+              className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-white text-lg font-semibold text-danger"
             >
               <MessageSquareText size={22} aria-hidden />
               Text my location
@@ -309,7 +308,7 @@ export function SOSOverlay() {
           )}
           <a
             href={`tel:${REGION_CONFIG.emergencyNumber}`}
-            className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-white text-lg font-bold text-red-700 shadow-xl"
+            className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-white text-lg font-semibold text-danger"
           >
             <Phone size={22} aria-hidden />
             Call {REGION_CONFIG.emergencyNumber} again
@@ -317,7 +316,7 @@ export function SOSOverlay() {
           <button
             type="button"
             onClick={end}
-            className="h-14 w-full rounded-2xl text-base font-semibold text-white ring-2 ring-inset ring-white/40 hover:bg-white/10"
+            className="h-14 w-full rounded-xl text-base font-semibold text-white ring-2 ring-inset ring-white/40 hover:bg-white/10"
           >
             I'm safe, end SOS
           </button>
@@ -347,7 +346,7 @@ function StatusRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{label}</span>
-        <span className="block text-sm text-red-100">{detail}</span>
+        <span className="block text-sm text-white/80">{detail}</span>
       </span>
       {Indicator && (
         <Indicator
@@ -355,7 +354,7 @@ function StatusRow({
           className={cx(
             'shrink-0',
             state === 'pending' && 'animate-spin',
-            state === 'failed' && 'text-red-200'
+            state === 'failed' && 'text-white'
           )}
           aria-label={state}
         />

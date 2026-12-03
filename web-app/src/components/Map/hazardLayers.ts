@@ -8,10 +8,10 @@ import type {
   GeoJSONSourceSpecification,
   LayerSpecification,
 } from 'maplibre-gl';
+import { MAP } from '../../theme/tokens';
 
-export const HAZARD_RED = '#dc2626';
-export const HAZARD_GREY = '#71717a';
-const RIDER_VIOLET = '#8b5cf6';
+export const HAZARD_RED = MAP.hazardConfirmed;
+export const HAZARD_GREY = MAP.hazardUnverified;
 
 const EMPTY: GeoJSONSourceSpecification['data'] = { type: 'FeatureCollection', features: [] };
 const notCluster: ExpressionSpecification = ['!', ['has', 'point_count']];
@@ -41,8 +41,8 @@ export const hazardLayers = (): LayerSpecification[] => [
     source: 'riders',
     paint: {
       'circle-radius': 5,
-      'circle-color': RIDER_VIOLET,
-      'circle-stroke-color': '#fff',
+      'circle-color': MAP.rider,
+      'circle-stroke-color': MAP.stroke,
       'circle-stroke-width': 2,
     },
   },
@@ -53,7 +53,7 @@ export const hazardLayers = (): LayerSpecification[] => [
     filter: ['has', 'point_count'],
     paint: {
       'circle-color': clusterTone,
-      'circle-stroke-color': '#fff',
+      'circle-stroke-color': MAP.stroke,
       'circle-stroke-width': 2,
       'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 50, 24],
     },
@@ -69,7 +69,7 @@ export const hazardLayers = (): LayerSpecification[] => [
       'text-size': 13,
       'text-allow-overlap': true,
     },
-    paint: { 'text-color': '#fff' },
+    paint: { 'text-color': MAP.stroke },
   },
   // Halo while Drive Mode is announcing this hazard.
   {
@@ -86,7 +86,7 @@ export const hazardLayers = (): LayerSpecification[] => [
     filter: notCluster,
     paint: {
       'circle-color': tone,
-      'circle-stroke-color': '#fff',
+      'circle-stroke-color': MAP.stroke,
       'circle-stroke-width': 2,
       'circle-radius': ['case', ['==', ['get', 'sel'], 1], 16, 12],
       'circle-opacity': ['case', ['==', ['get', 'resolved'], 1], 0.45, 1],
@@ -113,8 +113,8 @@ export const hazardLayers = (): LayerSpecification[] => [
     filter: ['all', notCluster, ['==', ['get', 'pending'], 1]],
     paint: {
       'circle-radius': 4,
-      'circle-color': '#fbbf24',
-      'circle-stroke-color': '#fff',
+      'circle-color': MAP.pending,
+      'circle-stroke-color': MAP.stroke,
       'circle-stroke-width': 1.5,
       'circle-translate': [9, -9],
     },
