@@ -18,7 +18,7 @@ import {
 } from 'react-map-gl/maplibre';
 import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl';
 import type { Point } from 'geojson';
-import { LocateFixed, Minus, Moon, Navigation, Plus, Sun, SunMoon, WifiOff } from 'lucide-react';
+import { LocateFixed, Minus, Moon, Navigation, Plus, Route, Sun, SunMoon, WifiOff } from 'lucide-react';
 import type { Coordinates } from '../../types';
 import { useMapStore } from '../../store/mapStore';
 import { useDemoStore } from '../../store/demoStore';
@@ -27,6 +27,11 @@ import { locationService } from '../../services/location.service';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { useMapTheme } from '../../hooks/useMapTheme';
 import { useFollowCamera } from '../../hooks/useFollowCamera';
+import { useRoadRatings } from '../../hooks/useRoadRatings';
+import { useRoadRatingStore } from '../../store/roadRatingStore';
+import { useUserStore } from '../../store/userStore';
+import { isRatedClass } from '../../lib/roads/roadQuality';
+import { UI_TEXT } from '../../lib/roads/roadText';
 import { toHazardFeatures, toPointFeatures } from '../../lib/geo/hazardsGeoJSON';
 import { driveZoom, radiusToZoom, snapRadius, zoomToRadius } from '../../lib/geo/viewport';
 import { calculateDistance } from '../../utils/geo';
@@ -36,6 +41,9 @@ import { loadStyle, type MapTheme } from './mapStyle';
 import { INTERACTIVE_LAYERS } from './hazardLayers';
 import { registerGlyphs } from './glyphs';
 import { MapAttribution } from './MapAttribution';
+import { ROAD_HIT_LAYER, ROAD_SOURCE } from './roadLayers';
+import { RoadLegend } from './RoadLegend';
+import { RoadRatingCard, type RoadCardData } from './RoadRatingCard';
 
 export interface NazarMapProps {
   mode: 'browse' | 'drive';
@@ -62,6 +70,18 @@ const TILE_ERRORS_FOR_OFFLINE = 3;
 const TILE_ERROR_WINDOW_MS = 10_000;
 const PAN_SETTLE_MS = 500;
 const THEME_LABEL = { auto: 'Map theme: automatic', day: 'Map theme: day', night: 'Map theme: night' };
+const ROADS_PREF_KEY = 'nazar.roadRatings';
+const OWN_SOURCES = new Set(['hazards', 'riders', ROAD_SOURCE]);
+
+function readRoadsPref(): boolean {
+  try {
+    return localStorage.getItem(ROADS_PREF_KEY) !== 'off';
+  } catch {
+    return true;
+  }
+}
+
+type RoadCardState = RoadCardData & { key: string | null };
 
 /** Insets for the header, side panel and dock (same as the old radar view). */
 function paddingFor(box: Box, drive: boolean): Padding {
@@ -187,6 +207,49 @@ export default function NazarMap({
   }, []);
   useEffect(push, [hazards, riderPoints, push]);
 
+  // ---- road ratings (ROAD-QUALITY-SPEC 7) ---------------------------------------
+  const [roadsOn, setRoadsOn] = useState(readRoadsPref);
+  const [roadCard, setRoadCard] = useState<RoadCardState | null>(null);
+  const lang = useUserStore((s) => s.prefs.voiceLanguage);
+  const ratedCount = useRoadRatingStore((s) => s.rated.length);
+  const liveRated = useRoadRatingStore((s) =>
+    roadCard?.key ? s.rated.find((r) => r.key === roadCard.key) : undefined
+  );
+  const roads = useRoadRatings(mapRef, {
+    enabled: roadsOn,
+    drive,
+    selectedKey: drive ? null : (roadCard?.key ?? null),
+    ready,
+  });
+  const toggleRoads = () => {
+    const next = !roadsOn;
+    setRoadsOn(next);
+    if (!next) setRoadCard(null);
+    try {
+      localStorage.setItem(ROADS_PREF_KEY, next ? 'on' : 'off');
+    } catch {
+      // private mode: the toggle still works for this session
+    }
+  };
+  // Base road and road-name layer ids, for taps on roads with no rating.
+  const baseRoadLayers = useMemo(() => {
+    const ids = (sl: string, type?: string) =>
+      (style?.layers ?? [])
+        .filter((l) => 'source-layer' in l && l['source-layer'] === sl && (!type || l.type === type))
+        .map((l) => l.id);
+    return { roads: ids('transportation', 'line'), names: ids('transportation_name') };
+  }, [style]);
+  const onStyleData = useCallback(() => {
+    push();
+    roads.push();
+  }, [push, roads]);
+  useEffect(() => {
+    if (!roadCard) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setRoadCard(null);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [roadCard]);
+
   // ---- browse: GPS once on open (same as the old view) ------------------------
   const locate = useCallback(
     async (announceErrors: boolean) => {
@@ -274,20 +337,66 @@ export default function NazarMap({
 
   // ---- taps ---------------------------------------------------------------------
   const onClick = (e: MapLayerMouseEvent) => {
-    const f = e.features?.[0];
     const map = mapRef.current?.getMap();
-    if (!f || !map) return;
-    if (f.layer.id === 'hz-cluster') {
-      const source = map.getSource('hazards') as GeoJSONSource;
-      const coords = (f.geometry as Point).coordinates as [number, number];
-      void source
-        .getClusterExpansionZoom(f.properties.cluster_id as number)
-        .then((zoom) => map.easeTo({ center: coords, zoom: zoom + 0.5, padding }));
+    if (!map) return;
+    const feats = e.features ?? [];
+    // Hazards win over roads.
+    const f = feats.find((x) => x.layer.id === 'hz-hit' || x.layer.id === 'hz-cluster');
+    if (f) {
+      setRoadCard(null);
+      if (f.layer.id === 'hz-cluster') {
+        const source = map.getSource('hazards') as GeoJSONSource;
+        const coords = (f.geometry as Point).coordinates as [number, number];
+        void source
+          .getClusterExpansionZoom(f.properties.cluster_id as number)
+          .then((zoom) => map.easeTo({ center: coords, zoom: zoom + 0.5, padding }));
+        return;
+      }
+      const report = useMapStore.getState().reports.find((r) => r.id === f.properties.id);
+      if (report) setSelectedReport(report);
       return;
     }
-    const report = useMapStore.getState().reports.find((r) => r.id === f.properties.id);
-    if (report) setSelectedReport(report);
+    if (!roadsOn) return;
+    const hit = feats.find((x) => x.layer.id === ROAD_HIT_LAYER);
+    const seg = hit && useRoadRatingStore.getState().rated.find((r) => r.key === hit.properties.k);
+    if (seg) {
+      setSelectedReport(null);
+      setRoadCard({ key: seg.key, cls: seg.cls, name: seg.name, nameHi: seg.nameHi, rating: seg.rating });
+      return;
+    }
+    // A plain road: show it as Not rated. Anything else: close the card.
+    const { x, y } = e.point;
+    const box = (r: number): [[number, number], [number, number]] => [
+      [x - r, y - r],
+      [x + r, y + r],
+    ];
+    const layers = baseRoadLayers.roads.filter((id) => map.getLayer(id));
+    const road = layers.length
+      ? map.queryRenderedFeatures(box(8), { layers }).find((x) => isRatedClass(x.properties.class))
+      : undefined;
+    if (!road || !isRatedClass(road.properties.class)) {
+      setRoadCard(null);
+      return;
+    }
+    const cls = road.properties.class;
+    const nameLayers = baseRoadLayers.names.filter((id) => map.getLayer(id));
+    const names = nameLayers.length ? map.queryRenderedFeatures(box(24), { layers: nameLayers }) : [];
+    const named = names.find((n) => n.properties.class === cls) ?? names[0];
+    const p = named?.properties ?? {};
+    setSelectedReport(null);
+    setRoadCard({
+      key: null,
+      cls,
+      name: (p['name:en'] ?? p['name:latin'] ?? p.name ?? null) as string | null,
+      nameHi: (p['name:hi'] ?? null) as string | null,
+      rating: null,
+    });
   };
+
+  // A report sheet opening closes the road card.
+  useEffect(() => {
+    if (selected) setRoadCard(null);
+  }, [selected]);
 
   // Bring a selected pin into view if it is off screen (never zoom out).
   useEffect(() => {
@@ -315,14 +424,14 @@ export default function NazarMap({
       unavailableRef.current?.(/webgl/i.test(e.error?.message ?? '') ? 'webgl' : 'style');
       return;
     }
-    if (!sourceId || sourceId === 'hazards' || sourceId === 'riders') return;
+    if (!sourceId || OWN_SOURCES.has(sourceId)) return;
     const now = Date.now();
     tileErrors.current = [...tileErrors.current.filter((t) => now - t < TILE_ERROR_WINDOW_MS), now];
     if (tileErrors.current.length >= TILE_ERRORS_FOR_OFFLINE) setTilesFailing(true);
   };
 
   const onSourceData = (e: MapSourceDataEvent) => {
-    if (!tilesFailing || !e.tile || e.sourceId === 'hazards' || e.sourceId === 'riders') return;
+    if (!tilesFailing || !e.tile || OWN_SOURCES.has(e.sourceId)) return;
     tileErrors.current = [];
     setTilesFailing(false);
   };
@@ -382,9 +491,9 @@ export default function NazarMap({
           attributionControl={false}
           canvasContextAttributes={{ antialias: false }}
           fadeDuration={drive ? 0 : 300}
-          interactiveLayerIds={drive ? undefined : INTERACTIVE_LAYERS}
+          interactiveLayerIds={drive ? undefined : roadsOn ? [...INTERACTIVE_LAYERS, ROAD_HIT_LAYER] : INTERACTIVE_LAYERS}
           onLoad={onLoad}
-          onStyleData={push}
+          onStyleData={onStyleData}
           onError={onError}
           onSourceData={onSourceData}
           onMoveStart={onMoveStart}
@@ -457,9 +566,35 @@ export default function NazarMap({
             <MapControl label={THEME_LABEL[pref]} onClick={cycle}>
               <ThemeIcon size={18} aria-hidden />
             </MapControl>
+            <MapControl
+              label={roadsOn ? UI_TEXT[lang].toggleOn : UI_TEXT[lang].toggleOff}
+              onClick={toggleRoads}
+              pressed={roadsOn}
+            >
+              <Route size={18} aria-hidden className={cx(!roadsOn && 'text-zinc-400')} />
+            </MapControl>
           </div>
 
           <MapAttribution dark={night} className={box.desktop ? 'left-[396px] top-24' : 'left-3 top-[84px]'} />
+
+          {roadCard ? (
+            <RoadRatingCard
+              road={liveRated ? { ...roadCard, rating: liveRated.rating } : roadCard}
+              theme={theme}
+              lang={lang}
+              onClose={() => setRoadCard(null)}
+              className={box.desktop ? 'bottom-4 left-[396px] w-[360px]' : 'bottom-[168px] left-4 right-4'}
+            />
+          ) : (
+            roadsOn &&
+            ratedCount > 0 && (
+              <RoadLegend
+                theme={theme}
+                lang={lang}
+                className={box.desktop ? 'bottom-4 left-[396px]' : 'bottom-[168px] left-3'}
+              />
+            )
+          )}
 
           <div
             className="pointer-events-none absolute z-controls flex -translate-x-1/2 flex-col items-center gap-1.5"
@@ -497,12 +632,14 @@ function MapControl({
   onClick,
   disabled,
   busy,
+  pressed,
   children,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
   busy?: boolean;
+  pressed?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -513,6 +650,7 @@ function MapControl({
       aria-label={label}
       title={label}
       aria-busy={busy || undefined}
+      aria-pressed={pressed}
       className={cx(
         'grid h-11 w-11 place-items-center border-b border-zinc-100 text-zinc-700 transition-colors last:border-b-0 hover:bg-zinc-50 disabled:text-zinc-300',
         busy && 'animate-pulse'
