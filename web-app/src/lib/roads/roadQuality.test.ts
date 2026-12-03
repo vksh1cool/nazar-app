@@ -362,6 +362,7 @@ describe('performance smoke', () => {
     console.log(`[roads] perf: ${segs.length} segs, ${ratedN} rated, ${ms.toFixed(1)} ms`);
     expect(ratedN).toBeGreaterThan(100);
     // Wall-clock limits flake under parallel test load; PERF=1 npx vitest run checks the budget.
-    if (process.env.PERF) expect(ms).toBeLessThan(200);
+    const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env;
+    if (env?.PERF) expect(ms).toBeLessThan(200);
   });
 });
