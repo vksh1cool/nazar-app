@@ -1,0 +1,29 @@
+shot: 01-map
+markers: 17
+hscroll: false
+shot: 02a-report-type
+shot: 02b-report-photo-pothole
+shot: 02c-report-review-pothole
+shot: 02d-report-submitted-pothole
+shot: 03b-report-photo-garbage
+shot: 03c-report-review-garbage
+shot: 03d-report-submitted-garbage
+drive-target: {"lat":25.328328494133896,"lng":82.9727361121215,"type":"pothole"}
+shot: 04a-drive
+spoken: ["Pothole straight ahead in 90 meters. Slow down."]
+shot: 04b-drive-alert
+simulate-bump-button: 1
+shot: 04c-drive-bump
+shot: 05a-demo-tools
+shot: 05b-jam-detecting
+shot: 05c-jam-detected
+shot: 05d-officer
+officer-alerts: 1
+shot: 05e-officer-ack
+shot: 06a-sos-countdown
+nav: tel:112
+console: [sos] session 697664ff-b57a-40f7-9db1-2d0bdf8315bb
+shot: 06b-sos-active
+sms-links: ["sms:?body=EMERGENCY%3A%20Demo%20User%20needs%20help.%0ALocation%3A%20https%3A%2F%2Fmaps.google.com%2F%3Fq%3D25.32793%2C82.97274%0ASent%20from%20the%20Nazar%20ap"]
+tel-links: ["tel:112"]
+errors: []

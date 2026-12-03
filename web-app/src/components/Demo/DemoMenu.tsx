@@ -8,6 +8,7 @@ import { useUserStore } from '../../store/userStore';
 import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
 import { cx } from '../../utils/cx';
+import { MAP_CONFIG } from '../../utils/constants';
 
 export function DemoMenu({ dark }: { dark: boolean }) {
   const [open, setOpen] = useState(false);
@@ -18,7 +19,9 @@ export function DemoMenu({ dark }: { dark: boolean }) {
   const setOfficerOpen = useDemoStore((s) => s.setOfficerOpen);
 
   const simulateJam = () => {
-    const { userLocation, center } = useMapStore.getState();
+    const { userLocation, center, setViewRadius } = useMapStore.getState();
+    // Zoom to the closest level so the simulated riders are visible.
+    setViewRadius(MAP_CONFIG.viewRadii[0]);
     startJamSimulation(userLocation ?? center, user?.id ?? 'anonymous');
     setOpen(false);
   };
