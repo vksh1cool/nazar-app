@@ -26,6 +26,9 @@ export interface PersistentCacheOptions {
 
 const ROOT_PREFIX = 'nazar:';
 
+/** Namespaces that only hold copies (area lists, place names): evicted first when storage is full. */
+const DISPOSABLE_NAMESPACES = ['reports', 'geocode'];
+
 /**
  * Resolve localStorage defensively: it can be missing (SSR, workers) or throw
  * on access (Safari private mode, storage disabled by policy).
@@ -105,7 +108,7 @@ export class PersistentCache<V> implements Cache<V> {
       this.storage.setItem(fullKey, raw);
     } catch {
       // Most likely QuotaExceededError: drop expired + oldest entries and retry once.
-      this.evictForSpace();
+      this.evictForSpace(fullKey);
       try {
         this.storage.setItem(fullKey, raw);
       } catch {
@@ -158,12 +161,24 @@ export class PersistentCache<V> implements Cache<V> {
     }
   }
 
-  /** Remove all expired entries, then the oldest half of what remains. */
-  private evictForSpace(): void {
+  /**
+   * Free space for `keepFullKey`: first the disposable namespaces (copies that can be
+   * refetched), then expired entries here, then the oldest half of the rest. The key
+   * being written is never deleted, so a single-key namespace (the mock server's state,
+   * the outbox) cannot wipe itself.
+   */
+  private evictForSpace(keepFullKey: string): void {
+    for (const ns of DISPOSABLE_NAMESPACES) {
+      for (const raw of this.rawKeys(`${ROOT_PREFIX}${ns}:`)) {
+        if (raw !== keepFullKey) this.removeRaw(raw);
+      }
+    }
+
     const now = this.clock();
     const live: Array<{ key: string; storedAt: number }> = [];
 
     for (const key of this.keys()) {
+      if (this.prefix + key === keepFullKey) continue;
       const entry = this.getEntry(key);
       if (!entry) continue;
       if (entry.expiresAt <= now) this.delete(key);

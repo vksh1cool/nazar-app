@@ -111,6 +111,23 @@ describe('PersistentCache', () => {
     expect(cache.keys().sort()).toEqual(['mid', 'new']);
   });
 
+  it('frees disposable area copies before touching a single-key store, and never deletes the key being written', () => {
+    const storage = new FakeStorage();
+    storage.quota = 3;
+    const clock = fakeClock();
+    const areas = new PersistentCache<number>('reports', { storage, clock });
+    const server = new PersistentCache<number>('mock-server', { storage, clock });
+
+    server.set('state', 1);
+    areas.set('a', 1);
+    areas.set('b', 2);
+    server.set('extra', 2); // storage full: the area copies go, the server state stays
+
+    expect(server.get('state')).toBe(1);
+    expect(server.get('extra')).toBe(2);
+    expect(areas.keys()).toEqual([]);
+  });
+
   it('is a safe no-op when storage is unavailable', () => {
     const cache = new PersistentCache<number>('t', { storage: null });
     cache.set('k', 1);

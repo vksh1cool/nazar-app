@@ -101,6 +101,8 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
   const submit = () => {
     if (!type || !location) return;
+    // Close first: whatever a side effect throws, the sheet cannot stay open and file twice.
+    onClose();
     addReport({
       type,
       location,
@@ -119,7 +121,6 @@ export function ReportModal({ onClose }: ReportModalProps) {
     } else {
       toast.info('Saved offline', 'Your report will upload automatically when you are back online.');
     }
-    onClose();
   };
 
   const confirmExisting = (report: Report) => {
