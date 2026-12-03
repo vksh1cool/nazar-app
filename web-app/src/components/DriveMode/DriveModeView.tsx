@@ -1,6 +1,6 @@
 // Drive Mode: glanceable, high-contrast UI for riders with a mounted phone.
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Activity, Bell, CircleCheck, Navigation, Satellite, TriangleAlert, Volume2 } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 import { getNearbyReports, useMapStore } from '../../store/mapStore';
@@ -12,6 +12,8 @@ import { formatDistance } from '../../utils/geo';
 import { cx } from '../../utils/cx';
 import { REPORT_TYPE_META } from '../Report/reportTypes';
 import { CategoryIcon } from '../Report/CategoryIcon';
+import { hasWebGL, LazyNazarMap } from '../Map/mapSupport';
+import { MapErrorBoundary } from '../Map/MapErrorBoundary';
 
 const SPEED_WARNING_KMH = 60;
 const ALERT_VISIBLE_MS = 8000;
@@ -62,6 +64,8 @@ export function DriveModeView() {
   const [showAlert, setShowAlert] = useState(false);
   const accuracy = locationService.getLastFix()?.accuracy;
   const simulateBump = useSimulateBump();
+  // Drive Mode keeps working without the street map (voice is the main channel).
+  const [mapOk, setMapOk] = useState(hasWebGL);
 
   useEffect(() => {
     if (!lastAlert) return;
@@ -124,31 +128,47 @@ export function DriveModeView() {
         </div>
       </div>
 
-      {/* Speed + heading */}
-      <div className="flex flex-1 flex-col items-center justify-center py-4">
-        <div
-          className={cx(
-            'text-[6.5rem] font-bold leading-none tracking-tight tabular sm:text-[8rem]',
-            speeding && 'text-amber-400'
+      {/* Road map with speed, heading and slow-down on top */}
+      <div className="relative my-3 min-h-[200px] flex-1 overflow-hidden rounded-3xl bg-zinc-900 ring-1 ring-white/10">
+        {mapOk && (
+          <MapErrorBoundary onError={() => setMapOk(false)}>
+            <Suspense fallback={<div className="absolute inset-0 bg-zinc-900" aria-busy />}>
+              <LazyNazarMap
+                mode="drive"
+                heading={heading}
+                speedKmh={speedKmh}
+                alertingId={showAlert ? lastAlert?.reportId ?? null : null}
+                onUnavailable={() => setMapOk(false)}
+              />
+            </Suspense>
+          </MapErrorBoundary>
+        )}
+        <div className="pointer-events-none absolute left-3 top-3 z-controls flex flex-col items-start gap-2">
+          <div className="rounded-2xl bg-zinc-950/75 px-3 py-1.5 backdrop-blur" aria-live="off">
+            <span className={cx('text-5xl font-bold leading-none tabular', speeding && 'text-amber-400')}>
+              {Math.round(speedKmh)}
+            </span>
+            <span className="ml-1 text-sm font-medium text-zinc-400">km/h</span>
+          </div>
+          {speeding && (
+            <p className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-3 py-1.5 text-sm font-bold text-zinc-950">
+              <TriangleAlert size={16} aria-hidden />
+              Slow down
+            </p>
           )}
-          aria-live="off"
-        >
-          {Math.round(speedKmh)}
         </div>
-        <div className="mt-1 text-lg font-medium text-zinc-400">km/h</div>
-        <div className="mt-4 flex items-center gap-2 text-sm font-medium text-zinc-400">
+        <p className="pointer-events-none absolute right-3 top-3 z-controls inline-flex items-center gap-1.5 rounded-full bg-zinc-950/75 px-3 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur">
           <Navigation
-            size={18}
+            size={14}
             className="text-sky-400 transition-transform duration-500"
             style={{ transform: `rotate(${heading ?? 0}deg)` }}
             aria-hidden
           />
           {heading === null ? 'Heading unknown' : `Heading ${CARDINALS[Math.round(heading / 45) % 8]}`}
-        </div>
-        {speeding && (
-          <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-400 px-4 py-2 font-bold text-zinc-950">
-            <TriangleAlert size={18} aria-hidden />
-            Slow down
+        </p>
+        {!mapOk && (
+          <p className="absolute inset-x-0 bottom-3 text-center text-xs text-zinc-500">
+            Map unavailable. Voice alerts still work.
           </p>
         )}
       </div>
@@ -184,7 +204,7 @@ export function DriveModeView() {
             Road looks clear. Ride safe.
           </p>
         ) : (
-          <ul className="max-h-40 space-y-2 overflow-y-auto">
+          <ul className="max-h-24 space-y-2 overflow-y-auto sm:max-h-40">
             {nearby.slice(0, 5).map(({ item, distance }) => (
               <li key={item.id} className="flex items-center gap-3">
                 <CategoryIcon type={item.type} size="sm" />
@@ -194,7 +214,7 @@ export function DriveModeView() {
             ))}
           </ul>
         )}
-        <p className="mt-3 border-t border-white/10 pt-3 text-xs text-zinc-500">
+        <p className="mt-3 hidden border-t border-white/10 pt-3 text-xs text-zinc-500 [@media(min-height:740px)]:block">
           Mount your phone before riding. Alerts are spoken, so there is no need to look at the screen.
         </p>
       </section>
