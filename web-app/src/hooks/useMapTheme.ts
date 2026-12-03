@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { MAP_CONFIG } from '../utils/constants';
+import { DARK, LIGHT } from '../theme/tokens';
 import type { MapTheme } from '../components/Map/mapStyle';
 
 export type ThemePref = 'auto' | 'day' | 'night';
@@ -28,6 +29,22 @@ const darkQuery = (): MediaQueryList | null =>
 
 /** Auto is night when the clock says night or the OS is in dark mode, so chrome and map agree. */
 const autoNight = () => isNightHour(new Date().getHours()) || darkQuery()?.matches === true;
+
+/** Chrome follows the map theme: html[data-theme] and the browser bar colour. */
+function applyChromeTheme(theme: MapTheme): void {
+  if (typeof document === 'undefined') return;
+  const dark = theme === 'night';
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  for (const m of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    m.content = dark ? DARK.surface : LIGHT.surface;
+  }
+}
+
+/** main.tsx calls this before the first render, so a night start paints dark at once. */
+export function initTheme(): void {
+  const pref = readPref();
+  applyChromeTheme(pref === 'auto' ? (autoNight() ? 'night' : 'day') : pref);
+}
 
 export function useMapTheme(): { theme: MapTheme; pref: ThemePref; cycle: () => void } {
   const [pref, setPref] = useState<ThemePref>(readPref);
@@ -62,7 +79,7 @@ export function useMapTheme(): { theme: MapTheme; pref: ThemePref; cycle: () => 
 
   // UI-DIET-SPEC 5: the app chrome follows the map theme (CSS variables flip on data-theme).
   useEffect(() => {
-    document.documentElement.dataset.theme = theme === 'night' ? 'dark' : 'light';
+    applyChromeTheme(theme);
   }, [theme]);
   return { theme, pref, cycle };
 }

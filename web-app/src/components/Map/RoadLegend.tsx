@@ -14,7 +14,7 @@ export function RoadLegend({ theme, lang, className }: { theme: MapTheme; lang: 
   const swatch = (b: number) => (
     <span
       className="inline-block w-3.5 shrink-0 rounded-full"
-      style={{ height: 2 + b * 0.75, background: ROAD_PALETTE[theme][b], opacity: b < 2 ? 0.7 : 1 }}
+      style={{ height: 2 + b * 0.75, background: ROAD_PALETTE[theme][b], opacity: b < 2 ? 0.55 : 1 /* same as rr-line */ }}
       aria-hidden
     />
   );

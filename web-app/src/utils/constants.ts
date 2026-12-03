@@ -126,7 +126,7 @@ export const ROAD_CONFIG = {
    */
   bandColors: {
     day: ['#4e86a3', '#93b5c6', '#b59a5f', '#d4884a', '#9a4519'],
-    night: ['#6d9cb3', '#4a6b7c', '#9d8c66', '#d68650', '#f0a674'],
+    night: ['#4a6b7c', '#5a8296', '#9d8c66', '#d68650', '#f0a674'], // L* 43 52 59 63 74
   } as const,
   minExtractZoom: 14, // tiles carry stable way ids only at z14
   minShowZoom: 12, // hide the lines on the city overview: calmer map

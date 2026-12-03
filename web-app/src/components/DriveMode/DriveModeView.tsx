@@ -72,7 +72,7 @@ export function DriveModeView() {
       </div>
 
       {/* Road map with speed and heading on top */}
-      <div className="relative my-3 min-h-[200px] flex-1 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="relative my-3 min-h-[200px] flex-1 [@media(max-height:700px)]:min-h-[120px] overflow-hidden rounded-xl border border-line bg-surface">
         {mapOk && (
           <MapErrorBoundary onError={() => setMapOk(false)}>
             <Suspense fallback={<div className="absolute inset-0 bg-surface" aria-busy />}>

@@ -51,12 +51,15 @@ export function useFollowCamera(mapRef: RefObject<MapRef>, input: FollowInput) {
       bearing.current = bearing.current === null ? heading : lerpAngle(bearing.current, heading, 0.35);
     }
     const lite = isLite(); // Lite: flat and jump, no easing (UI-DIET-SPEC 6.2)
+    // Reduced motion: jump, no glide. essential:true would skip MapLibre's own check.
+    const still =
+      lite || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     map.easeTo({
       center: [location.lng, location.lat],
       bearing: bearing.current ?? map.getBearing(),
       pitch: lite ? 0 : MAP_CONFIG.drive.pitch,
       zoom: driveZoom(speedKmh, MAP_CONFIG.drive),
-      duration: lite ? 0 : 900,
+      duration: still ? 0 : 900,
       easing: (t) => t,
       essential: true,
       offset: [0, mapHeight * 0.2],
