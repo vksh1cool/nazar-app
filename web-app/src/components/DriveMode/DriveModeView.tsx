@@ -1,8 +1,11 @@
 // Drive Mode: glanceable, high-contrast UI for riders with a mounted phone.
 
 import { useEffect, useState } from 'react';
-import { Bell, CircleCheck, Navigation, Satellite, TriangleAlert, Volume2 } from 'lucide-react';
+import { Activity, Bell, CircleCheck, Navigation, Satellite, TriangleAlert, Volume2 } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
+import { getNearbyReports, useMapStore } from '../../store/mapStore';
+import { useUserStore } from '../../store/userStore';
+import { toast } from '../../store/toastStore';
 import { speechService, type VoiceLanguage } from '../../services/speech.service';
 import { locationService } from '../../services/location.service';
 import { formatDistance } from '../../utils/geo';
@@ -14,12 +17,51 @@ const SPEED_WARNING_KMH = 60;
 const ALERT_VISIBLE_MS = 8000;
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const SIDE_LABEL = { left: 'on the left', right: 'on the right', center: 'straight ahead' } as const;
+/** A bump this close to a known pothole confirms it instead of adding a duplicate. */
+const BUMP_MATCH_RADIUS_M = 25;
+
+/**
+ * Demo stand-in for accelerometer pothole detection: treats a button press as
+ * a hard jolt at the current GPS fix and logs (or confirms) a pothole there.
+ */
+function useSimulateBump() {
+  const addReport = useMapStore((s) => s.addReport);
+  const verifyReport = useMapStore((s) => s.verifyReport);
+  const user = useUserStore((s) => s.user);
+
+  return () => {
+    const fix = locationService.getLastFix();
+    if (!fix) {
+      toast.warning('No GPS fix yet', 'Wait for GPS, then try again.');
+      return;
+    }
+    const userId = user?.id ?? 'anonymous';
+    const known = getNearbyReports(fix, BUMP_MATCH_RADIUS_M, (r) => r.type === 'pothole')[0];
+    if (known) {
+      if (!known.item.confirmedBy.includes(userId)) verifyReport(known.item.id, userId);
+      toast.success('Bump matched a known pothole', 'Counted as a confirmation.');
+    } else {
+      addReport({
+        type: 'pothole',
+        location: { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy },
+        imageUrl: '',
+        imageHash: '',
+        description: 'Logged by Drive Mode from a bump (simulated for the demo).',
+        status: 'unverified',
+        reportedBy: userId,
+      });
+      toast.success('Bump detected', 'Logged a pothole here. Others confirm it before it alerts riders.');
+    }
+    speechService.speakText('Bump detected. Pothole logged.').catch(() => undefined);
+  };
+}
 
 export function DriveModeView() {
   const { speedKmh, heading, nearby, lastAlert, alertsGiven, error } = useDriveAlerts();
   const [language, setLanguage] = useState<VoiceLanguage>(speechService.getLanguage());
   const [showAlert, setShowAlert] = useState(false);
   const accuracy = locationService.getLastFix()?.accuracy;
+  const simulateBump = useSimulateBump();
 
   useEffect(() => {
     if (!lastAlert) return;
@@ -156,6 +198,16 @@ export function DriveModeView() {
           Mount your phone before riding. Alerts are spoken, so there is no need to look at the screen.
         </p>
       </section>
+
+      <button
+        type="button"
+        onClick={simulateBump}
+        className="mt-3 inline-flex h-11 items-center gap-2 self-start rounded-full bg-white/10 px-4 text-sm font-semibold text-zinc-200 ring-1 ring-white/15 hover:bg-white/15"
+      >
+        <Activity size={16} aria-hidden />
+        Simulate bump
+        <span className="text-xs font-medium text-zinc-500">demo</span>
+      </button>
     </div>
   );
 }
