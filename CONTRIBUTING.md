@@ -27,7 +27,7 @@ cp .env.example .env
 npm run dev
 ```
 
-See [QUICKSTART.md](./QUICKSTART.md) for detailed setup.
+See [README.md](./README.md) for detailed setup.
 
 ---
 
@@ -306,7 +306,7 @@ Kiro automatically reads `.kiro/steering/` files. You don't need to reference th
 
 **Update before demo**:
 - README.md (accurate feature list)
-- QUICKSTART.md (tested setup steps)
+- README.md (tested setup steps)
 - Demo script (matches actual app)
 
 ### Documentation Style
@@ -550,8 +550,8 @@ You're contributing to something that could help 200M+ two-wheeler riders and im
 ---
 
 **Questions?**  
-- Read [QUICKSTART.md](./QUICKSTART.md) for setup help
-- Read [PROJECT_STRUCTURE.md](./PROJECT_STRUCTURE.md) for architecture
+- Read [README.md](./README.md) for setup help
+- Read [README.md](./README.md) for architecture
 - Ask Kiro for code help
 - Create a GitHub Discussion for general questions
 
