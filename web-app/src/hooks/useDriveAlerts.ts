@@ -197,14 +197,15 @@ export function useDriveAlerts(): DriveAlertsState {
   }, [reportsVersion]);
 
   // Leaving Drive Mode: stop speech and any pending re-plan.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // Set on mount too: StrictMode runs the cleanup once in dev and then mounts again.
+    alive.current = true;
+    return () => {
       alive.current = false;
       clearTimeout(replanTimer.current);
       speechService.stop();
-    },
-    []
-  );
+    };
+  }, []);
 
   return state;
 }

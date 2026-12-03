@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { Bell, CircleCheck, Navigation } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 import { useDemoStore } from '../../store/demoStore';
+import { useMapStore } from '../../store/mapStore';
 import { speechService } from '../../services/speech.service';
 import { formatDistance } from '../../utils/geo';
 import { cx } from '../../utils/cx';
@@ -26,8 +27,14 @@ export function DriveModeView() {
   // Drive Mode keeps working without the street map (voice is the main channel).
   const [mapOk, setMapOk] = useState(hasWebGL);
 
-  // Leaving Drive Mode by any route ends a demo ride and hands GPS back.
-  useEffect(() => () => useDemoStore.getState().stopDemoRide(), []);
+  // Leaving Drive Mode by any route ends a demo ride and hands GPS back. StrictMode runs this
+  // cleanup once right after mount in dev; Drive Mode is still on then, so the ride keeps going.
+  useEffect(
+    () => () => {
+      if (!useMapStore.getState().driveMode) useDemoStore.getState().stopDemoRide();
+    },
+    []
+  );
 
   useEffect(() => {
     if (!lastAlert) return;
