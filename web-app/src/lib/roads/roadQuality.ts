@@ -258,21 +258,21 @@ export function matchReports(reports: Report[], segs: Segment[], now: number): M
     if (r.type === 'jam' || r.location.accuracy > C.maxReportAccuracyM) continue;
     if (now - r.timestamp > C.maxAgeDays * DAY) continue;
     const p: LngLat = [r.location.lng, r.location.lat];
-    let best: Segment | null = null;
-    let bestD = Infinity;
+    // Two passes so the result does not depend on segment order (spec 3.3): first the nearest
+    // distance, then among roads within tieBreakM of it the biggest class, then the smaller key.
+    const cands: Array<{ s: Segment; d: number }> = [];
+    let minD = Infinity;
     for (const s of nearCells(grid, p)) {
       const { d } = nearestOnLine(p, s.coords);
       if (d > C.matchRadiusM) continue;
-      const tie = best !== null && Math.abs(d - bestD) <= C.tieBreakM;
-      const better =
-        !best ||
-        (!tie && d < bestD) ||
-        (tie &&
-          (TIERS[s.cls].k > TIERS[best.cls].k || (TIERS[s.cls].k === TIERS[best.cls].k && s.key < best.key)));
-      if (better) {
-        best = s;
-        bestD = d;
-      }
+      cands.push({ s, d });
+      if (d < minD) minD = d;
+    }
+    let best: Segment | null = null;
+    for (const { s, d } of cands) {
+      if (d > minD + C.tieBreakM) continue;
+      const k = TIERS[s.cls].k;
+      if (!best || k > TIERS[best.cls].k || (k === TIERS[best.cls].k && s.key < best.key)) best = s;
     }
     if (!best) continue;
     const list = out.get(best.key) ?? [];
