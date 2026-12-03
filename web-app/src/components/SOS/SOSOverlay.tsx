@@ -242,7 +242,9 @@ export function SOSOverlay() {
           <h2 id={titleId} className="mt-5 text-xl font-semibold">
             SOS active
           </h2>
-          <p className="mt-1 text-white/80">Move somewhere safe if you can. Help has been requested.</p>
+          <p className="mt-1 text-white/80">
+            Call {REGION_CONFIG.emergencyNumber} and text your location. Move somewhere safe if you can.
+          </p>
         </div>
 
         <ul className="mt-8 divide-y divide-white/10 rounded-xl bg-white/10" aria-live="polite">
