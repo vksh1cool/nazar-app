@@ -9,6 +9,7 @@ import type {
   LayerSpecification,
 } from 'maplibre-gl';
 import { ROAD_CONFIG } from '../../utils/constants';
+import { DARK, LIGHT } from '../../theme/tokens';
 import type { MapTheme } from './mapStyle';
 
 export const ROAD_PALETTE = ROAD_CONFIG.bandColors;
@@ -45,7 +46,7 @@ export function roadLayers(theme: MapTheme): LayerSpecification[] {
       minzoom,
       filter: ['==', ['get', 'sel'], 1],
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: { 'line-color': theme === 'night' ? '#fafafa' : '#18181b', 'line-width': width(4) },
+      paint: { 'line-color': theme === 'night' ? DARK.ink : LIGHT.ink, 'line-width': width(4) },
     },
     {
       id: 'rr-line',

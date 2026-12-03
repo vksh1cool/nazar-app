@@ -17,7 +17,7 @@ export function SyncStatus({ className }: { className?: string }) {
       role="status"
       className={cx(
         'inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-xs font-semibold',
-        online ? 'bg-sky-50 text-sky-700' : 'bg-amber-50 text-amber-800',
+        online ? 'bg-subtle text-accent' : 'bg-subtle text-ink-2',
         className
       )}
       title={

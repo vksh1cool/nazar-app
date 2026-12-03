@@ -171,13 +171,13 @@ export function ReportModal({ onClose }: ReportModalProps) {
             <span
               key={s}
               className={cx(
-                'h-1.5 rounded-full transition-all',
-                i <= stepIndex ? 'w-6 bg-zinc-900' : 'w-3 bg-zinc-200'
+                'h-1.5 rounded-full transition-colors',
+                i <= stepIndex ? 'w-6 bg-accent' : 'w-3 bg-line'
               )}
               aria-hidden
             />
           ))}
-          <span className="ml-1 text-xs font-medium text-zinc-500">
+          <span className="ml-1 text-xs font-medium text-ink-2">
             Step {stepIndex + 1} of {STEPS.length}
           </span>
         </div>
@@ -196,16 +196,16 @@ export function ReportModal({ onClose }: ReportModalProps) {
                     setStep('photo');
                   }}
                   className={cx(
-                    'flex w-full items-center gap-4 rounded-2xl p-3 text-left ring-1 ring-inset transition-colors hover:bg-zinc-50',
-                    type === t ? cx('ring-2', meta.ring) : 'ring-zinc-200'
+                    'flex w-full items-center gap-4 rounded-xl p-3 text-left ring-1 ring-inset transition-colors hover:bg-subtle',
+                    type === t ? cx('ring-2', meta.ring) : 'ring-line'
                   )}
                 >
                   <CategoryIcon type={t} size="lg" />
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-zinc-900">{meta.label}</span>
-                    <span className="block text-sm text-zinc-500">{meta.description}</span>
+                    <span className="block font-semibold text-ink">{meta.label}</span>
+                    <span className="block text-sm text-ink-2">{meta.description}</span>
                   </span>
-                  <ChevronRight size={18} className="shrink-0 text-zinc-400" aria-hidden />
+                  <ChevronRight size={18} className="shrink-0 text-ink-3" aria-hidden />
                 </button>
               </li>
             );
@@ -227,7 +227,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
             }}
           />
           {photo ? (
-            <div className="relative overflow-hidden rounded-2xl bg-zinc-100">
+            <div className="relative overflow-hidden rounded-xl bg-subtle">
               <img
                 src={photo.dataUrl}
                 alt="Your photo of the issue"
@@ -235,7 +235,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
               />
               <label
                 htmlFor={fileInputId}
-                className="absolute bottom-3 right-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-white/95 px-3 text-sm font-semibold text-zinc-900 shadow-panel hover:bg-white"
+                className="absolute bottom-3 right-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-semibold text-ink shadow-overlay hover:bg-surface"
               >
                 <RotateCcw size={16} aria-hidden />
                 Retake
@@ -244,27 +244,27 @@ export function ReportModal({ onClose }: ReportModalProps) {
           ) : (
             <label
               htmlFor={fileInputId}
-              className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-zinc-200 bg-zinc-50 text-center transition-colors hover:border-zinc-300 hover:bg-zinc-100"
+              className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border-2 border-dashed border-line bg-subtle text-center transition-colors hover:border-line hover:bg-subtle"
             >
               {processingPhoto ? (
                 <>
-                  <LoaderCircle size={28} className="animate-spin text-zinc-400" aria-hidden />
-                  <span className="text-sm font-medium text-zinc-600">Optimising photo...</span>
+                  <LoaderCircle size={28} className="animate-spin text-ink-3" aria-hidden />
+                  <span className="text-sm font-medium text-ink-2">Optimising photo...</span>
                 </>
               ) : (
                 <>
-                  <span className="grid h-14 w-14 place-items-center rounded-2xl bg-white text-zinc-700 shadow-sm">
+                  <span className="grid h-14 w-14 place-items-center rounded-xl bg-surface text-ink ">
                     <Camera size={26} aria-hidden />
                   </span>
                   <span>
-                    <span className="block font-semibold text-zinc-900">Take a photo</span>
-                    <span className="block text-sm text-zinc-500">or choose one from your gallery</span>
+                    <span className="block font-semibold text-ink">Take a photo</span>
+                    <span className="block text-sm text-ink-2">or choose one from your gallery</span>
                   </span>
                 </>
               )}
             </label>
           )}
-          <p className="mt-3 flex items-start gap-2 text-xs text-zinc-500">
+          <p className="mt-3 flex items-start gap-2 text-xs text-ink-2">
             <ImagePlus size={14} className="mt-0.5 shrink-0" aria-hidden />
             Photos are resized and stripped of hidden metadata (including GPS) before upload. Never photograph
             while riding.
@@ -274,15 +274,15 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
       {step === 'review' && type && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-2xl bg-zinc-50 p-3">
+          <div className="flex items-center gap-3 rounded-xl bg-subtle p-3">
             {photo ? (
               <img src={photo.dataUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
             ) : (
               <CategoryIcon type={type} size="lg" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="font-semibold text-zinc-900">{REPORT_TYPE_META[type].label}</p>
-              <p className="text-sm text-zinc-500">{photo ? 'Photo attached' : 'No photo'}</p>
+              <p className="font-semibold text-ink">{REPORT_TYPE_META[type].label}</p>
+              <p className="text-sm text-ink-2">{photo ? 'Photo attached' : 'No photo'}</p>
             </div>
             <Button variant="ghost" size="sm" onClick={() => setStep('type')}>
               Change
@@ -292,12 +292,12 @@ export function ReportModal({ onClose }: ReportModalProps) {
           <LocationRow state={locationState} onRetry={fetchLocation} />
 
           {duplicate && (
-            <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-inset ring-amber-200">
-              <p className="flex items-center gap-2 text-sm font-semibold text-amber-900">
+            <div className="rounded-xl bg-subtle p-4 ring-1 ring-inset ring-line">
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink-2">
                 <CircleAlert size={16} aria-hidden />
                 Already reported {formatDistance(duplicate.distance)} away
               </p>
-              <p className="mt-1 text-sm text-amber-800">
+              <p className="mt-1 text-sm text-ink-2">
                 Confirming the existing report helps it get verified faster than a duplicate.
               </p>
               {!duplicate.report.confirmedBy.includes(user?.id ?? '') && (
@@ -316,10 +316,10 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
           <div>
             <div className="mb-1.5 flex items-baseline justify-between">
-              <label htmlFor="report-description" className="text-sm font-medium text-zinc-900">
-                Details <span className="font-normal text-zinc-400">(optional)</span>
+              <label htmlFor="report-description" className="text-sm font-medium text-ink">
+                Details <span className="font-normal text-ink-3">(optional)</span>
               </label>
-              <span className="text-xs text-zinc-400 tabular">
+              <span className="text-xs text-ink-3 tabular">
                 {description.length}/{REPORT_CONFIG.maxDescriptionLength}
               </span>
             </div>
@@ -329,13 +329,13 @@ export function ReportModal({ onClose }: ReportModalProps) {
               onChange={(e) => setDescription(e.target.value)}
               maxLength={REPORT_CONFIG.maxDescriptionLength}
               rows={3}
-              className="w-full resize-none rounded-xl border-0 bg-white px-3.5 py-3 text-sm text-zinc-900 ring-1 ring-inset ring-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900"
+              className="w-full resize-none rounded-xl border-0 bg-surface px-3.5 py-3 text-sm text-ink ring-1 ring-inset ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent"
               placeholder="e.g. Deep pothole near the bus stop, left lane"
             />
           </div>
 
-          <p className="flex items-center gap-2 text-sm text-zinc-600">
-            <Award size={16} className="text-amber-600" aria-hidden />
+          <p className="flex items-center gap-2 text-sm text-ink-2">
+            <Award size={16} className="text-ink-2" aria-hidden />
             You'll earn {POINTS.reportSubmitted} points.
           </p>
         </div>
@@ -346,11 +346,11 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
 function LocationRow({ state, onRetry }: { state: LocationState; onRetry: () => void }) {
   return (
-    <div className="flex items-start gap-3 rounded-2xl p-3 ring-1 ring-inset ring-zinc-200">
+    <div className="flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset ring-line">
       <span
         className={cx(
           'grid h-9 w-9 shrink-0 place-items-center rounded-xl',
-          state.status === 'error' ? 'bg-red-50 text-red-600' : 'bg-sky-50 text-sky-600'
+          state.status === 'error' ? 'bg-danger-soft text-danger' : 'bg-subtle text-accent'
         )}
       >
         {state.status === 'loading' ? (
@@ -362,16 +362,16 @@ function LocationRow({ state, onRetry }: { state: LocationState; onRetry: () => 
       <div className="min-w-0 flex-1" aria-live="polite">
         {state.status === 'loading' && (
           <>
-            <p className="text-sm font-medium text-zinc-900">Finding your location...</p>
-            <p className="text-xs text-zinc-500">Stand near the issue for the best accuracy.</p>
+            <p className="text-sm font-medium text-ink">Finding your location...</p>
+            <p className="text-xs text-ink-2">Stand near the issue for the best accuracy.</p>
           </>
         )}
         {state.status === 'ready' && (
           <>
-            <p className="truncate text-sm font-medium text-zinc-900">
+            <p className="truncate text-sm font-medium text-ink">
               {state.location.address ?? `${state.location.lat.toFixed(5)}, ${state.location.lng.toFixed(5)}`}
             </p>
-            <p className={cx('text-xs', state.location.accuracy > 50 ? 'text-amber-700' : 'text-zinc-500')}>
+            <p className={cx('text-xs', state.location.accuracy > 50 ? 'text-ink-2' : 'text-ink-2')}>
               Accurate to about {Math.round(state.location.accuracy)} m
               {state.location.accuracy > 50 && ' · move to open sky for a better fix'}
             </p>
@@ -379,8 +379,8 @@ function LocationRow({ state, onRetry }: { state: LocationState; onRetry: () => 
         )}
         {state.status === 'error' && (
           <>
-            <p className="text-sm font-medium text-zinc-900">Location needed to submit</p>
-            <p className="text-xs text-zinc-500">{state.message}. Allow location access and try again.</p>
+            <p className="text-sm font-medium text-ink">Location needed to submit</p>
+            <p className="text-xs text-ink-2">{state.message}. Allow location access and try again.</p>
           </>
         )}
       </div>

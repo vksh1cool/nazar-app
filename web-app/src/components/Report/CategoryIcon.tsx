@@ -3,9 +3,9 @@ import { cx } from '../../utils/cx';
 import { REPORT_TYPE_META } from './reportTypes';
 
 const sizes = {
-  sm: { box: 'h-8 w-8 rounded-lg', icon: 16 },
+  sm: { box: 'h-8 w-8 rounded-xl', icon: 16 },
   md: { box: 'h-10 w-10 rounded-xl', icon: 20 },
-  lg: { box: 'h-14 w-14 rounded-2xl', icon: 28 },
+  lg: { box: 'h-14 w-14 rounded-xl', icon: 28 },
 } as const;
 
 export function CategoryIcon({

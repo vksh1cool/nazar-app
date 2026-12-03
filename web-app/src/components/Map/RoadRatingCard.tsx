@@ -45,15 +45,15 @@ export function RoadRatingCard({
   const r = road.rating;
   const band = r?.band ?? null;
   const word = bandName(band, lang);
-  const muted = night ? 'text-zinc-400' : 'text-zinc-500';
+  const muted = night ? 'text-ink-3' : 'text-ink-2';
 
   return (
     <div
       role="dialog"
       aria-label={`${title}, ${word}`}
       className={cx(
-        'pointer-events-auto absolute z-controls max-h-40 overflow-hidden rounded-2xl p-3 pr-1 shadow-sm',
-        night ? 'bg-zinc-900 text-zinc-100 ring-1 ring-white/10' : 'bg-white text-zinc-900 ring-1 ring-zinc-200',
+        'pointer-events-auto absolute z-controls max-h-40 overflow-hidden rounded-xl p-3 pr-1 ',
+        'bg-surface text-ink border border-line',
         className
       )}
     >
@@ -92,7 +92,7 @@ export function RoadRatingCard({
           aria-label={UI_TEXT[lang].close}
           className={cx(
             '-mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full',
-            night ? 'text-zinc-400 hover:bg-white/10' : 'text-zinc-500 hover:bg-zinc-100'
+            night ? 'text-ink-3 hover:bg-subtle' : 'text-ink-2 hover:bg-subtle'
           )}
         >
           <X size={18} aria-hidden />

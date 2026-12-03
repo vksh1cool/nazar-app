@@ -475,7 +475,7 @@ export default function NazarMap({
   return (
     <div
       ref={containerRef}
-      className={cx('absolute inset-0 overflow-hidden', drive ? 'bg-zinc-900' : 'map-grid z-map', className)}
+      className={cx('absolute inset-0 overflow-hidden', drive ? 'bg-canvas' : 'map-grid z-map', className)}
       aria-label={drive ? 'Road map, follows you' : 'Street map of nearby reports'}
     >
       {style && box.width > 0 && (
@@ -512,14 +512,14 @@ export default function NazarMap({
               anchor="center"
             >
               <span className="pointer-events-none relative block" role="img" aria-label="Your location">
-                <span className="absolute inset-0 -m-3 animate-ping rounded-full bg-sky-400/30" />
+                <span className="absolute inset-0 -m-3 rounded-full bg-accent/20" />
                 {(drive ? heading !== null : fixHeading !== null) && (
                   <span
-                    className="absolute left-1/2 -top-3 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[10px] border-x-transparent border-b-sky-500"
+                    className="absolute left-1/2 -top-3 h-0 w-0 -translate-x-1/2 border-x-[6px] border-b-[10px] border-x-transparent border-b-accent"
                     aria-hidden
                   />
                 )}
-                <span className="relative block h-4 w-4 rounded-full bg-sky-500 shadow-md ring-[3px] ring-white" />
+                <span className="relative block h-4 w-4 rounded-full bg-accent ring-[3px] ring-white" />
               </span>
             </Marker>
           )}
@@ -532,18 +532,18 @@ export default function NazarMap({
             <button
               type="button"
               onClick={follow.recenter}
-              className="absolute bottom-3 left-1/2 z-controls inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-sky-500 px-5 text-sm font-bold text-white shadow-lg"
+              className="absolute bottom-3 left-1/2 z-controls inline-flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-accent px-5 text-sm font-semibold text-white shadow-overlay"
             >
               <Navigation size={18} aria-hidden />
               Re-centre
             </button>
           )}
-          <MapAttribution dark className="bottom-1 right-2 !text-[9px] opacity-80" />
+          <MapAttribution dark className="bottom-1 right-2 !text-[11px] opacity-80" />
         </>
       ) : (
         <>
           <div
-            className="absolute right-3 z-controls flex flex-col overflow-hidden rounded-2xl bg-white/95 shadow-panel ring-1 ring-zinc-900/5 backdrop-blur"
+            className="absolute right-3 z-controls flex flex-col overflow-hidden rounded-xl bg-surface shadow-overlay ring-1 ring-line "
             style={{ top: box.desktop ? 96 : 128 }}
           >
             <MapControl
@@ -561,7 +561,7 @@ export default function NazarMap({
               <Minus size={18} aria-hidden />
             </MapControl>
             <MapControl label="Centre on my location" onClick={() => void locate(true)} busy={locating}>
-              <LocateFixed size={18} aria-hidden className={cx(userLocation && 'text-sky-600')} />
+              <LocateFixed size={18} aria-hidden className={cx(userLocation && 'text-accent')} />
             </MapControl>
             <MapControl label={THEME_LABEL[pref]} onClick={cycle}>
               <ThemeIcon size={18} aria-hidden />
@@ -571,7 +571,7 @@ export default function NazarMap({
               onClick={toggleRoads}
               pressed={roadsOn}
             >
-              <Route size={18} aria-hidden className={cx(!roadsOn && 'text-zinc-400')} />
+              <Route size={18} aria-hidden className={cx(!roadsOn && 'text-ink-3')} />
             </MapControl>
           </div>
 
@@ -601,7 +601,7 @@ export default function NazarMap({
             style={{ top: box.desktop ? 124 : 110, left: box.desktop ? usableCenterX : '50%' }}
           >
             {!userLocation && !locating && box.width > 0 && (
-              <p className="whitespace-nowrap rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-panel ring-1 ring-zinc-900/5">
+              <p className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 shadow-overlay ring-1 ring-line">
                 Location off · last known area
               </p>
             )}
@@ -620,7 +620,7 @@ export default function NazarMap({
 
 function OfflinePill() {
   return (
-    <p className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-zinc-900/85 px-3 py-1.5 text-xs font-medium text-white shadow-panel">
+    <p className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-ink px-3 py-1.5 text-xs font-medium text-surface shadow-overlay">
       <WifiOff size={14} aria-hidden />
       Offline. Roads may be incomplete.
     </p>
@@ -652,8 +652,8 @@ function MapControl({
       aria-busy={busy || undefined}
       aria-pressed={pressed}
       className={cx(
-        'grid h-11 w-11 place-items-center border-b border-zinc-100 text-zinc-700 transition-colors last:border-b-0 hover:bg-zinc-50 disabled:text-zinc-300',
-        busy && 'animate-pulse'
+        'grid h-11 w-11 place-items-center border-b border-line text-ink transition-colors last:border-b-0 hover:bg-subtle disabled:text-ink-3',
+        busy && ''
       )}
     >
       {children}

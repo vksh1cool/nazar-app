@@ -18,19 +18,19 @@ export function ReportListItem({ report, distance, onSelect }: ReportListItemPro
       <button
         type="button"
         onClick={() => onSelect(report)}
-        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50"
+        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-subtle focus-visible:bg-subtle"
       >
         <CategoryIcon type={report.type} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="truncate text-sm font-semibold text-zinc-900">{meta.label}</span>
-            <span className="shrink-0 text-xs font-medium text-zinc-500 tabular">
+            <span className="truncate text-sm font-semibold text-ink">{meta.label}</span>
+            <span className="shrink-0 text-xs font-medium text-ink-2 tabular">
               {formatDistance(distance)}
             </span>
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2">
             <StatusBadge report={report} className="shrink-0" />
-            <span className="truncate text-xs text-zinc-500">
+            <span className="truncate text-xs text-ink-2">
               {[report.ward, formatTimestamp(report.timestamp)].filter(Boolean).join(' · ')}
             </span>
           </div>

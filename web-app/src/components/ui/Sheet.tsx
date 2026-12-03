@@ -63,7 +63,7 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
   return createPortal(
     <div className="fixed inset-0 z-sheet flex items-end justify-center sm:items-center sm:p-6">
       <div
-        className="absolute inset-0 animate-fade-in bg-zinc-950/40 backdrop-blur-[2px]"
+        className="absolute inset-0 bg-black/40"
         onClick={onClose}
         aria-hidden
       />
@@ -75,19 +75,19 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cx(
-          'relative flex max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-3xl bg-white shadow-panel outline-none sm:max-w-lg sm:rounded-3xl',
+          'relative flex max-h-[92dvh] w-full animate-sheet-up flex-col overflow-hidden rounded-t-xl bg-surface shadow-overlay outline-none sm:max-w-lg sm:rounded-xl',
           className
         )}
       >
-        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-zinc-200 sm:hidden" aria-hidden />
+        <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-line sm:hidden" aria-hidden />
         <header className="flex items-start gap-3 px-5 pb-3 pt-4 sm:px-6 sm:pt-6">
           <div className="min-w-0 flex-1">
             {eyebrow}
-            <h2 id={titleId} className="text-lg font-semibold tracking-tight text-zinc-900">
+            <h2 id={titleId} className="text-xl font-semibold tracking-tight text-ink">
               {title}
             </h2>
             {description && (
-              <p id={descriptionId} className="mt-0.5 text-sm text-zinc-500">
+              <p id={descriptionId} className="mt-0.5 text-sm text-ink-2">
                 {description}
               </p>
             )}
@@ -95,7 +95,7 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
           <button
             type="button"
             onClick={onClose}
-            className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            className="-mr-2 -mt-1 grid h-10 w-10 shrink-0 place-items-center rounded-full text-ink-2 transition-colors hover:bg-subtle hover:text-ink"
             aria-label="Close"
           >
             <X size={20} aria-hidden />
@@ -105,7 +105,7 @@ export function Sheet({ title, description, onClose, children, footer, eyebrow, 
           {children}
         </div>
         {footer && (
-          <footer className="safe-bottom border-t border-zinc-100 px-5 pt-4 sm:px-6 sm:pb-6">{footer}</footer>
+          <footer className="safe-bottom border-t border-line px-5 pt-4 sm:px-6 sm:pb-6">{footer}</footer>
         )}
       </div>
     </div>,

@@ -10,7 +10,6 @@ import { ROAD_PALETTE } from './roadLayers';
 const BANDS = [0, 1, 2, 3, 4] as const;
 
 export function RoadLegend({ theme, lang, className }: { theme: MapTheme; lang: Lang; className?: string }) {
-  const night = theme === 'night';
   const names = BAND_NAMES[lang];
   const swatch = (b: number) => (
     <span
@@ -25,7 +24,7 @@ export function RoadLegend({ theme, lang, className }: { theme: MapTheme; lang: 
       aria-label={`${UI_TEXT[lang].legend}: ${names.join(', ')}`}
       className={cx(
         'pointer-events-none absolute z-controls flex items-center gap-2 whitespace-nowrap rounded-full px-2 py-1 text-[11px]',
-        night ? 'bg-zinc-900/80 text-zinc-300' : 'bg-white/85 text-zinc-600',
+        'bg-surface/90 text-ink-2',
         className
       )}
     >

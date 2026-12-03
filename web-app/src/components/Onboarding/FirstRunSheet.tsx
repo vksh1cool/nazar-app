@@ -43,15 +43,15 @@ export function FirstRunSheet() {
         <div className="space-y-5 px-5 pb-6 sm:px-6">
           <ul className="space-y-3">
             {POINTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-zinc-700">
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-900">
+              <li key={text} className="flex items-center gap-3 text-ink">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-subtle text-ink">
                   <Icon size={18} aria-hidden />
                 </span>
                 {text}
               </li>
             ))}
           </ul>
-          {locationNote && <p className="text-sm text-zinc-500">{locationNote}</p>}
+          {locationNote && <p className="text-sm text-ink-2">{locationNote}</p>}
           <div className="flex flex-col gap-2">
             {locationNote ? (
               <Button size="lg" fullWidth onClick={() => setStep(2)}>

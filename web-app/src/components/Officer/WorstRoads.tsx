@@ -21,30 +21,30 @@ export function WorstRoads({ limit = 10 }: { limit?: number }) {
 
   return (
     <section aria-labelledby="worst-roads-title" className="mt-6">
-      <h3 id="worst-roads-title" className="text-sm font-semibold text-slate-200">
+      <h3 id="worst-roads-title" className="text-sm font-semibold text-ink-3">
         {t.worstTitle}
         {updatedAt !== null && rows.length > 0 && (
-          <span className="font-normal text-slate-400">
+          <span className="font-normal text-ink-3">
             {' '}
             · {t.updated} {timeOf(updatedAt)}
           </span>
         )}
       </h3>
       {rows.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-400">{t.worstEmpty}</p>
+        <p className="mt-2 text-sm text-ink-3">{t.worstEmpty}</p>
       ) : (
-        <ol className="mt-2 divide-y divide-white/10">
+        <ol className="mt-2 divide-y divide-line">
           {rows.map((s, i) => {
             const { tier } = TIERS[s.cls];
             const r = s.rating;
             return (
               <li key={s.key} className="flex gap-3 py-3">
-                <span className="w-5 shrink-0 text-right text-sm tabular text-slate-400">{i + 1}</span>
+                <span className="w-5 shrink-0 text-right text-sm tabular text-ink-3">{i + 1}</span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-2">
                     <p className="min-w-0 flex-1 truncate text-sm font-medium">
                       {roadTitle(s.name, s.nameHi, tier, lang)}
-                      <span className="font-normal text-slate-400">
+                      <span className="font-normal text-ink-3">
                         {' · '}
                         {TIER_LABEL[lang][tier]}
                         {r.ward && ` · ${r.ward}`}
@@ -60,7 +60,7 @@ export function WorstRoads({ limit = 10 }: { limit?: number }) {
                     </span>
                   </div>
                   <div className="mt-0.5 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 text-xs text-slate-400">
+                    <p className="min-w-0 flex-1 text-xs text-ink-3">
                       {reasonsLine(r.reasons, lang)}
                       {r.potholes > 0 && ` · ${r.confirmed} ${t.confirmed}`}
                     </p>
@@ -68,7 +68,7 @@ export function WorstRoads({ limit = 10 }: { limit?: number }) {
                       href={`https://www.google.com/maps/dir/?api=1&destination=${s.mid[1]},${s.mid[0]}`}
                       target="_blank"
                       rel="noopener"
-                      className="inline-flex h-11 shrink-0 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                      className="inline-flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-ink-3 hover:bg-subtle"
                     >
                       {t.openRoute}
                       <ExternalLink size={12} aria-hidden />

@@ -31,7 +31,7 @@ export function isPlausiblePhone(raw: string): boolean {
 }
 
 const inputClass =
-  'h-11 w-full min-w-0 rounded-xl px-3 text-base ring-1 ring-inset ring-zinc-200 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900';
+  'h-11 w-full min-w-0 rounded-xl px-3 text-base ring-1 ring-inset ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent';
 
 export function TrustedContactsForm({
   onSaved,
@@ -80,17 +80,17 @@ export function TrustedContactsForm({
   return (
     <form onSubmit={save} className="space-y-3">
       {contacts.length > 0 && (
-        <ul className="divide-y divide-zinc-100 rounded-xl ring-1 ring-zinc-200">
+        <ul className="divide-y divide-line rounded-xl ring-1 ring-line">
           {contacts.map((c) => (
             <li key={c.id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1 truncate text-sm">
-                <span className="font-semibold text-zinc-900">{c.name}</span>
-                <span className="text-zinc-500"> · {c.phone}</span>
+                <span className="font-semibold text-ink">{c.name}</span>
+                <span className="text-ink-2"> · {c.phone}</span>
               </span>
               <button
                 type="button"
                 onClick={() => removeTrustedContact(c.id)}
-                className="grid h-9 w-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900"
+                className="grid h-9 w-9 place-items-center rounded-xl text-ink-2 hover:bg-subtle hover:text-ink"
                 aria-label={`Remove ${c.name}`}
               >
                 <X size={16} aria-hidden />
@@ -128,7 +128,7 @@ export function TrustedContactsForm({
         <button
           type="button"
           onClick={() => setDrafts((d) => [...d, emptyDraft()])}
-          className="inline-flex h-9 items-center gap-1.5 text-sm font-semibold text-zinc-700 hover:text-zinc-900"
+          className="inline-flex h-9 items-center gap-1.5 text-sm font-semibold text-ink hover:text-ink"
         >
           <Plus size={16} aria-hidden />
           Add another
@@ -136,7 +136,7 @@ export function TrustedContactsForm({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}

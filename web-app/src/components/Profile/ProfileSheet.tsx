@@ -29,7 +29,7 @@ function Segmented<T extends string>({
   onChange: (value: T) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-zinc-100 p-1">
+    <div role="radiogroup" aria-label={label} className="flex rounded-xl bg-subtle p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -38,8 +38,8 @@ function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'h-9 flex-1 rounded-lg px-3 text-sm font-semibold transition-colors',
-            value === o.value ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-900'
+            'h-9 flex-1 rounded-xl px-3 text-sm font-semibold transition-colors',
+            value === o.value ? 'bg-surface text-ink ' : 'text-ink-2 hover:text-ink'
           )}
         >
           {o.label}
@@ -52,7 +52,7 @@ function Segmented<T extends string>({
 function Row({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-sm font-semibold text-zinc-900">{title}</h3>
+      <h3 className="text-sm font-semibold text-ink">{title}</h3>
       {children}
     </section>
   );
@@ -155,11 +155,11 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
                   aria-invalid={codeError}
                   aria-describedby="officer-code-hint"
                   placeholder="Officer code"
-                  className="h-11 w-full rounded-xl px-3 text-base ring-1 ring-inset ring-zinc-200 focus:outline-none focus:ring-2 focus:ring-zinc-900"
+                  className="h-11 w-full rounded-xl px-3 text-base ring-1 ring-inset ring-line focus:outline-none focus:ring-2 focus:ring-accent"
                 />
                 <p
                   id="officer-code-hint"
-                  className={cx('mt-1 text-xs', codeError ? 'text-red-600' : 'text-zinc-500')}
+                  className={cx('mt-1 text-xs', codeError ? 'text-danger' : 'text-ink-2')}
                 >
                   {codeError ? 'Wrong code. Mode not changed.' : `Demo code: ${ROLE_CONFIG.demoOfficerCode}`}
                 </p>
@@ -182,19 +182,19 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
         </Row>
 
         <Row title="SOS contacts">
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-ink-2">
             SOS prepares a text with your location for them. You press send in your SMS app.
           </p>
           <TrustedContactsForm />
         </Row>
 
         <Row title="Civic points">
-          <p className="text-2xl font-bold tabular text-zinc-900">{user?.points ?? 0}</p>
+          <p className="text-xl font-semibold tabular text-ink">{user?.points ?? 0}</p>
         </Row>
 
-        <section className="space-y-3 border-t border-zinc-200 pt-5">
-          <h3 className="text-sm font-semibold text-zinc-900">
-            Demo <span className="font-normal text-zinc-500">· simulated data, reaches nobody</span>
+        <section className="space-y-3 border-t border-line pt-5">
+          <h3 className="text-sm font-semibold text-ink">
+            Demo <span className="font-normal text-ink-2">· simulated data, reaches nobody</span>
           </h3>
           <Button size="lg" fullWidth icon={Navigation} onClick={demoRide} disabled={riding}>
             {riding ? 'Demo ride running...' : 'Demo ride to the nearest pothole'}

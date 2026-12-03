@@ -10,7 +10,7 @@ export function ReportButton() {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-2xl bg-zinc-900 px-5 font-semibold text-white shadow-fab transition-transform hover:bg-zinc-800 active:scale-95"
+        className="pointer-events-auto inline-flex h-14 items-center gap-2 rounded-xl bg-accent px-5 font-semibold text-white shadow-overlay transition-transform hover:bg-accent/90 active:scale-95"
         aria-haspopup="dialog"
       >
         <Plus size={20} strokeWidth={2.5} aria-hidden />

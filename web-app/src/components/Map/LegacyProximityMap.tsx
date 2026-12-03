@@ -144,14 +144,14 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
           {RING_FRACTIONS.map((f) => (
             <span
               key={f}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 px-1.5 text-[10px] font-medium text-zinc-500 tabular"
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface px-1.5 text-[11px] font-medium text-ink-2 tabular"
               style={{ left: originX, top: originY - ringPx * f }}
             >
               {formatDistance(viewRadius * f)}
             </span>
           ))}
           <span
-            className="pointer-events-none absolute -translate-x-1/2 text-[10px] font-bold text-zinc-400"
+            className="pointer-events-none absolute -translate-x-1/2 text-[11px] font-semibold text-ink-3"
             style={{ left: originX, top: originY - ringPx - 22 }}
             aria-hidden
           >
@@ -177,7 +177,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
               >
                 <span
                   className={cx(
-                    'relative grid place-items-center rounded-full shadow-md ring-2 ring-white transition-transform group-hover:scale-110',
+                    'relative grid place-items-center rounded-full ring-2 ring-white transition-transform group-hover:scale-110',
                     selected ? 'h-10 w-10 scale-110' : 'h-8 w-8'
                   )}
                   style={
@@ -188,7 +188,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
                 >
                   <Icon size={selected ? 20 : 16} strokeWidth={2.25} aria-hidden />
                   {item.syncState === 'pending' && (
-                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-amber-400 ring-2 ring-white" />
+                    <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full bg-ink-3 ring-2 ring-white" />
                   )}
                 </span>
               </button>
@@ -201,7 +201,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
             return (
               <span
                 key={r.id}
-                className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500 ring-2 ring-white transition-all duration-700"
+                className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-3 ring-2 ring-white transition-colors duration-150"
                 style={{ left: x, top: y, zIndex: 11 }}
                 aria-hidden
               />
@@ -216,8 +216,8 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
               aria-label="Your location"
               role="img"
             >
-              <span className="absolute inset-0 -m-3 animate-ping rounded-full bg-sky-400/30" />
-              <span className="relative block h-4 w-4 rounded-full bg-sky-500 shadow-md ring-[3px] ring-white" />
+              <span className="absolute inset-0 -m-3 rounded-full bg-accent/20" />
+              <span className="relative block h-4 w-4 rounded-full bg-accent ring-[3px] ring-white" />
             </span>
           )}
         </>
@@ -225,7 +225,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
 
       {/* Map controls */}
       <div
-        className="absolute right-3 z-controls flex flex-col overflow-hidden rounded-2xl bg-white/95 shadow-panel ring-1 ring-zinc-900/5 backdrop-blur"
+        className="absolute right-3 z-controls flex flex-col overflow-hidden rounded-xl bg-surface shadow-overlay ring-1 ring-line "
         style={{ top: viewport.desktop ? 96 : 128 }}
       >
         <MapControl
@@ -243,7 +243,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
           <Minus size={18} aria-hidden />
         </MapControl>
         <MapControl label="Centre on my location" onClick={() => void locate(true)} busy={locating}>
-          <LocateFixed size={18} aria-hidden className={cx(userLocation && 'text-sky-600')} />
+          <LocateFixed size={18} aria-hidden className={cx(userLocation && 'text-accent')} />
         </MapControl>
       </div>
 
@@ -254,13 +254,13 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
         {notice && ready && (
           <p
             role="status"
-            className="max-w-[calc(100vw-32px)] rounded-full bg-zinc-900/85 px-3 py-1.5 text-center text-xs font-medium text-white shadow-panel"
+            className="max-w-[calc(100vw-32px)] rounded-full bg-ink px-3 py-1.5 text-center text-xs font-medium text-surface shadow-overlay"
           >
             {notice}
           </p>
         )}
         {!userLocation && !locating && ready && (
-          <p className="whitespace-nowrap rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-zinc-600 shadow-panel ring-1 ring-zinc-900/5">
+          <p className="whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 shadow-overlay ring-1 ring-line">
             Location off · last known area
           </p>
         )}
@@ -291,8 +291,8 @@ function MapControl({
       title={label}
       aria-busy={busy || undefined}
       className={cx(
-        'grid h-11 w-11 place-items-center border-b border-zinc-100 text-zinc-700 transition-colors last:border-b-0 hover:bg-zinc-50 disabled:text-zinc-300',
-        busy && 'animate-pulse'
+        'grid h-11 w-11 place-items-center border-b border-line text-ink transition-colors last:border-b-0 hover:bg-subtle disabled:text-ink-3',
+        busy && ''
       )}
     >
       {children}

@@ -14,18 +14,17 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-zinc-900 text-white hover:bg-zinc-800 active:bg-zinc-950 disabled:bg-zinc-300',
-  secondary:
-    'bg-white text-zinc-900 ring-1 ring-inset ring-zinc-200 hover:bg-zinc-50 active:bg-zinc-100 disabled:text-zinc-400',
-  ghost: 'text-zinc-700 hover:bg-zinc-100 active:bg-zinc-200 disabled:text-zinc-400',
-  danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 disabled:bg-red-300',
-  inverse: 'bg-white text-red-700 hover:bg-red-50 active:bg-red-100',
+  primary: 'bg-accent text-white hover:bg-accent/90 disabled:bg-line disabled:text-ink-3',
+  secondary: 'bg-surface text-ink border border-line hover:bg-subtle disabled:text-ink-3',
+  ghost: 'text-ink-2 hover:bg-subtle disabled:text-ink-3',
+  danger: 'bg-danger text-white hover:bg-danger/90',
+  inverse: 'bg-white text-danger', // SOS screen only: always white on red
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-lg',
+  sm: 'h-9 px-3 text-sm gap-1.5 rounded-xl',
   md: 'h-11 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-14 px-6 text-base gap-2.5 rounded-2xl',
+  lg: 'h-14 px-6 text-base gap-2.5 rounded-xl',
 };
 
 const iconSizes: Record<Size, number> = { sm: 16, md: 18, lg: 20 };
