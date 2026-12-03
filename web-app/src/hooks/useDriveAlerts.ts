@@ -29,6 +29,10 @@ export interface DriveAlertsState {
   lastAlert: (VoiceAlert & { reportId: string; at: number }) | null;
   alertsGiven: number;
   error: string | null;
+  /** Latest fix too coarse or a jump: hazard alerts are paused. */
+  gpsWeak: boolean;
+  /** No fix and a probe failed: hazard alerts are paused. */
+  gpsLost: boolean;
 }
 
 interface Fix {
@@ -56,6 +60,8 @@ export function useDriveAlerts(): DriveAlertsState {
     lastAlert: null,
     alertsGiven: 0,
     error: null,
+    gpsWeak: false,
+    gpsLost: false,
   });
 
   const planner = useRef(createPlannerState());
@@ -161,31 +167,62 @@ export function useDriveAlerts(): DriveAlertsState {
   // Single GPS subscription for the lifetime of Drive Mode, plus the GPS-lost timer.
   useEffect(() => {
     let gpsTimer: ReturnType<typeof setTimeout> | undefined;
+    let active = true;
+
+    // A phone at rest (or desktop Chrome) may send no watch callbacks while the
+    // position is unchanged, so silence alone is not "GPS lost": probe once first.
+    const armGpsTimer = () => {
+      clearTimeout(gpsTimer);
+      gpsTimer = setTimeout(() => {
+        locationService
+          .getCurrentLocation({ highAccuracy: true })
+          .then(() => {
+            if (active) armGpsTimer();
+          })
+          .catch(() => {
+            if (!active || gpsLost.current) return;
+            gpsLost.current = true;
+            setState((prev) => ({ ...prev, gpsLost: true }));
+            void speechService.saySystem('gpsLost');
+          });
+      }, VOICE_CONFIG.gpsLostMs);
+    };
 
     const unsubscribe = locationService.subscribe(
       (fix) => {
-        const location = { lat: fix.lat, lng: fix.lng };
-        const current: Fix = { location, heading: fix.heading, speedKmh: fix.speedKmh ?? 0 };
-        lastFixRef.current = current;
-        setUserLocation(location);
-        setState((prev) => ({ ...prev, speedKmh: current.speedKmh, accuracy: fix.accuracy, error: null }));
-
-        clearTimeout(gpsTimer);
-        gpsTimer = setTimeout(() => {
-          gpsLost.current = true;
-          void speechService.saySystem('gpsLost');
-        }, VOICE_CONFIG.gpsLostMs);
+        const usable = !fix.jump && locationService.isAccuracyAcceptable(fix.accuracy);
+        setState((prev) => ({
+          ...prev,
+          speedKmh: fix.jump ? prev.speedKmh : fix.speedKmh ?? 0,
+          accuracy: fix.accuracy,
+          error: null,
+          gpsWeak: !usable,
+          gpsLost: false,
+        }));
+        armGpsTimer();
 
         if (gpsLost.current) {
           gpsLost.current = false;
           void speechService.saySystem('gpsBack');
         }
+        if (fix.jump) return; // position unchanged until a second fix agrees
+
+        const location = { lat: fix.lat, lng: fix.lng };
+        const current: Fix = { location, heading: fix.heading, speedKmh: fix.speedKmh ?? 0 };
+        setUserLocation(location);
+        if (!usable) {
+          // Coarse fix: show where we think we are, but no confident hazard lines.
+          setState((prev) => ({ ...prev, location, heading: current.heading, nearby: [] }));
+          return;
+        }
+        lastFixRef.current = current;
         evaluateRef.current(current);
       },
       (error) => setState((prev) => ({ ...prev, error: error.message }))
     );
 
     return () => {
+      active = false;
       unsubscribe();
       clearTimeout(gpsTimer);
     };

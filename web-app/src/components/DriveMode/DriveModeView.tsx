@@ -22,7 +22,7 @@ const SIDE_LABEL = {
   unknown: '',
 } as const;
 export function DriveModeView() {
-  const { speedKmh, heading, accuracy, nearby, lastAlert, alertsGiven, error } = useDriveAlerts();
+  const { speedKmh, heading, accuracy, nearby, lastAlert, alertsGiven, error, gpsWeak, gpsLost } = useDriveAlerts();
   const [showAlert, setShowAlert] = useState(false);
   // Drive Mode keeps working without the street map (voice is the main channel).
   const [mapOk, setMapOk] = useState(hasWebGL);
@@ -59,11 +59,19 @@ export function DriveModeView() {
         <span
           className={cx(
             'inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-medium',
-            error ? 'bg-danger-soft text-ink' : 'bg-surface text-ink-2'
+            error || gpsLost || gpsWeak ? 'bg-danger-soft text-ink' : 'bg-surface text-ink-2'
           )}
           role="status"
         >
-          {error ? error : accuracy !== null ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
+          {error
+            ? error
+            : gpsLost
+              ? 'GPS lost: alerts paused'
+              : accuracy === null
+                ? 'Searching for GPS...'
+                : gpsWeak
+                  ? `GPS weak (±${Math.round(accuracy)} m): alerts paused`
+                  : `GPS ±${Math.round(accuracy)} m`}
         </span>
         <span className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-medium text-ink-2">
           <Bell size={16} aria-hidden />

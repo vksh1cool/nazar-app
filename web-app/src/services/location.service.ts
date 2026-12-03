@@ -34,12 +34,16 @@ const HEADING_MIN_MOVEMENT_M = 5;
 const REPLAY_MAX_AGE_MS = 10_000;
 /** Faster than this between two fixes is a GPS jump, not a real ride. */
 const MAX_PLAUSIBLE_KMH = 150;
+/** Fixes coarser than this do not drive voice alerts (Wi-Fi or cell positions). */
+export const MAX_ALERT_ACCURACY_M = 50;
 
 class LocationService {
   private watchId: number | null = null;
   private readonly subscribers = new Set<Subscriber>();
   private lastFix: LocationFix | null = null;
   private lastPersisted: LocationFix | null = null;
+  /** A far-away fix waiting for a second one to agree before it is believed. */
+  private pendingJump: Coordinates | null = null;
   private readonly pending = new Map<boolean, Promise<LocationFix>>();
   /** Demo ride: real GPS is ignored and fixes come from injectFix(). */
   private simulating = false;
@@ -120,7 +124,7 @@ class LocationService {
   }
 
   isAccuracyAcceptable(accuracy: number): boolean {
-    return accuracy <= 50;
+    return accuracy <= MAX_ALERT_ACCURACY_M;
   }
 
   private requestFix(highAccuracy: boolean): Promise<LocationFix> {
@@ -176,6 +180,19 @@ class LocationService {
     const moved = prev ? calculateDistance(prev, here) : 0;
     const dtSeconds = prev ? (position.timestamp - prev.timestamp) / 1000 : 0;
 
+    // A teleport (Wi-Fi fix swap, GPS glitch) is held back until a second fix agrees,
+    // so Drive Mode never alerts for a place the rider is not at.
+    const impliedKmh = prev && dtSeconds > 0 ? (moved / dtSeconds) * 3.6 : 0;
+    if (prev && impliedKmh > MAX_PLAUSIBLE_KMH && moved > prev.accuracy + accuracy) {
+      const agrees = this.pendingJump && calculateDistance(this.pendingJump, here) <= Math.max(50, accuracy);
+      if (!agrees) {
+        this.pendingJump = here;
+        return { ...prev, accuracy, timestamp: position.timestamp, jump: true };
+      }
+    }
+    const confirmedJump = this.pendingJump !== null && impliedKmh > MAX_PLAUSIBLE_KMH;
+    this.pendingJump = null;
+
     let speedKmh: number | null = null;
     if (typeof speed === 'number' && Number.isFinite(speed) && speed >= 0) {
       speedKmh = speed * 3.6;
@@ -189,7 +206,7 @@ class LocationService {
     let derivedHeading: number | null = prev?.heading ?? null;
     if (typeof heading === 'number' && Number.isFinite(heading)) {
       derivedHeading = heading;
-    } else if (prev && moved >= HEADING_MIN_MOVEMENT_M) {
+    } else if (prev && moved >= HEADING_MIN_MOVEMENT_M && !confirmedJump) {
       derivedHeading = calculateBearing(prev, here);
     }
 

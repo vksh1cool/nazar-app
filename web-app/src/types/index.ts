@@ -21,6 +21,8 @@ export interface LocationFix extends Location {
   speedKmh: number | null;
   /** Degrees clockwise from north. Derived from movement when not reported. */
   heading: number | null;
+  /** Implausible jump from the previous fix, not yet confirmed by a second fix: position is the previous one. */
+  jump?: boolean;
 }
 
 export interface Report {
