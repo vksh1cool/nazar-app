@@ -39,7 +39,9 @@ interface Photo {
 }
 
 type LocationState =
-  { status: 'loading' } | { status: 'ready'; location: Location } | { status: 'error'; message: string };
+  | { status: 'loading' }
+  | { status: 'ready'; location: Location; approx?: boolean }
+  | { status: 'error'; message: string };
 
 interface ReportModalProps {
   onClose: () => void;
@@ -69,6 +71,12 @@ export function ReportModal({ onClose }: ReportModalProps) {
   }, []);
 
   useEffect(fetchLocation, [fetchLocation]);
+
+  // Location blocked (common on a desktop): the rider can still file at the map centre.
+  const useMapCentre = () => {
+    const { lat, lng } = useMapStore.getState().center;
+    setLocationState({ status: 'ready', location: { lat, lng, accuracy: 1000 }, approx: true });
+  };
 
   const location = locationState.status === 'ready' ? locationState.location : null;
   const duplicate: { report: Report; distance: number } | null =
@@ -294,7 +302,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
             </Button>
           </div>
 
-          <LocationRow state={locationState} onRetry={fetchLocation} />
+          <LocationRow state={locationState} onRetry={fetchLocation} onUseMapCentre={useMapCentre} />
 
           {duplicate && (
             <div className="rounded-xl bg-subtle p-4 ring-1 ring-inset ring-line">
@@ -305,16 +313,20 @@ export function ReportModal({ onClose }: ReportModalProps) {
               <p className="mt-1 text-sm text-ink-2">
                 Confirming the existing report helps it get verified faster than a duplicate.
               </p>
-              {!duplicate.report.confirmedBy.includes(user?.id ?? '') && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={ThumbsUp}
-                  className="mt-3"
-                  onClick={() => confirmExisting(duplicate.report)}
-                >
-                  Confirm existing instead
-                </Button>
+              {duplicate.report.reportedBy === user?.id ? (
+                <p className="mt-2 text-sm font-medium text-ink">You already reported this.</p>
+              ) : (
+                !duplicate.report.confirmedBy.includes(user?.id ?? '') && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={ThumbsUp}
+                    className="mt-3"
+                    onClick={() => confirmExisting(duplicate.report)}
+                  >
+                    Confirm existing instead
+                  </Button>
+                )
               )}
             </div>
           )}
@@ -349,7 +361,15 @@ export function ReportModal({ onClose }: ReportModalProps) {
   );
 }
 
-function LocationRow({ state, onRetry }: { state: LocationState; onRetry: () => void }) {
+function LocationRow({
+  state,
+  onRetry,
+  onUseMapCentre,
+}: {
+  state: LocationState;
+  onRetry: () => void;
+  onUseMapCentre: () => void;
+}) {
   return (
     <div className="flex items-start gap-3 rounded-xl p-3 ring-1 ring-inset ring-line">
       <span
@@ -376,16 +396,27 @@ function LocationRow({ state, onRetry }: { state: LocationState; onRetry: () => 
             <p className="truncate text-sm font-medium text-ink">
               {state.location.address ?? `${state.location.lat.toFixed(5)}, ${state.location.lng.toFixed(5)}`}
             </p>
-            <p className={cx('text-xs', state.location.accuracy > 50 ? 'text-ink-2' : 'text-ink-2')}>
-              Accurate to about {Math.round(state.location.accuracy)} m
-              {state.location.accuracy > 50 && ' · move to open sky for a better fix'}
-            </p>
+            {state.approx ? (
+              <p className="text-xs text-ink-2">
+                Approximate, from the map centre. Pan the map first to move it.
+              </p>
+            ) : (
+              <p className="text-xs text-ink-2">
+                Accurate to about {Math.round(state.location.accuracy)} m
+                {state.location.accuracy > 50 && ' · move to open sky for a better fix'}
+              </p>
+            )}
           </>
         )}
         {state.status === 'error' && (
           <>
             <p className="text-sm font-medium text-ink">Location needed to submit</p>
-            <p className="text-xs text-ink-2">{state.message}. Allow location access and try again.</p>
+            <p className="text-xs text-ink-2">
+              {state.message}. Allow location in the address bar, then Retry, or use the map centre.
+            </p>
+            <Button variant="secondary" size="sm" className="mt-2" onClick={onUseMapCentre}>
+              Use map centre instead
+            </Button>
           </>
         )}
       </div>

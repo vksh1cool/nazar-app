@@ -23,7 +23,10 @@ import { API_BASE_URL, DATA_SOURCE, REPORT_CONFIG } from '../utils/constants';
 import { isTransientError } from './api/http';
 import { HttpReportsDataSource, MockReportsDataSource, type ReportsDataSource } from './api/reports.source';
 
-export type NewReport = Omit<Report, 'id' | 'timestamp' | 'confirmations' | 'confirmedBy' | 'syncState'>;
+export type NewReport = Omit<Report, 'id' | 'timestamp' | 'confirmations' | 'confirmedBy' | 'syncState'> & {
+  /** Demo only: reports that arrive already confirmed (the count follows the list). */
+  confirmedBy?: string[];
+};
 
 export type Mutation =
   | { kind: 'create'; id: string; report: Report }
@@ -152,8 +155,8 @@ export class ReportsRepository {
       ...input,
       id: generateId(),
       timestamp: Date.now(),
-      confirmations: 0,
-      confirmedBy: [],
+      confirmations: input.confirmedBy?.length ?? 0,
+      confirmedBy: input.confirmedBy ?? [],
       syncState: 'pending',
     };
     this.enqueue({ kind: 'create', id: report.id, report });
@@ -165,7 +168,8 @@ export class ReportsRepository {
 
   /** Returns the optimistic report, or null if the user already confirmed it. */
   confirm(report: Report, userId: string): Report | null {
-    if (report.confirmedBy.includes(userId)) return null;
+    // The reporter cannot count toward their own report's verification.
+    if (report.confirmedBy.includes(userId) || report.reportedBy === userId) return null;
     const optimistic = withConfirmation(report, userId);
     this.enqueue({ kind: 'confirm', id: generateId(), reportId: report.id, userId });
     this.patchCachedAreas(optimistic);

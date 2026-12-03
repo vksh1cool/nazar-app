@@ -8,8 +8,14 @@ import { DEMO_JAM_NOTE, DEMO_JAM_REUSE_M, isDemoJam } from '../lib/jam/demoJam';
 import { getNearbyReports, useMapStore } from './mapStore';
 import { toast } from './toastStore';
 import { generateId } from '../utils/helpers';
+import { REPORT_CONFIG } from '../utils/constants';
 import { locationService } from '../services/location.service';
 import { rideEnds, ridePath, sample } from '../lib/demo/demoRide';
+
+/** Placeholder ids for the simulated riders who confirm a demo report. */
+function demoConfirmers(n: number): string[] {
+  return Array.from({ length: n }, (_, i) => `demo-user-${i + 1}`);
+}
 
 const M_PER_DEG = 111_320;
 const RIDER_COUNT = 8;
@@ -84,7 +90,9 @@ export const useDemoStore = create<DemoState>((set, get) => ({
         imageUrl: '',
         imageHash: '',
         description: 'Demo hazard for the simulated ride.',
+        // "Verified" must match the confirmation count shown in the detail sheet.
         status: 'verified',
+        confirmedBy: demoConfirmers(REPORT_CONFIG.verificationThreshold),
         reportedBy,
       });
     }
@@ -164,6 +172,7 @@ export const useDemoStore = create<DemoState>((set, get) => ({
             description: `Detected from ${jam.riders} riders under ${JAM_RULE.maxSpeedKmh} km/h ${DEMO_JAM_NOTE}.`,
             // Many riders agreeing counts as community confirmation.
             status: 'verified',
+            confirmedBy: demoConfirmers(Math.max(jam.riders, REPORT_CONFIG.verificationThreshold)),
             reportedBy,
           });
         const alert: JamAlert = {
