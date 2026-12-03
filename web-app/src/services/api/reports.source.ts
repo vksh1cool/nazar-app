@@ -129,6 +129,29 @@ export class MockReportsDataSource implements ReportsDataSource {
     return this.state.reports[reportId];
   }
 
+  /**
+   * Demo only (ROAD-QUALITY-SPEC 8): move seed reports onto roads and add small pothole
+   * clusters. Only seed-* ids are touched; extras that already exist are skipped.
+   * Returns the reports that changed.
+   */
+  placeSeedsOnRoads(moves: Array<{ id: string; lat: number; lng: number }>, extras: Report[]): Report[] {
+    const changed: Report[] = [];
+    for (const m of moves) {
+      const r = this.state.reports[m.id];
+      if (!r || !m.id.startsWith('seed-')) continue;
+      const next = { ...r, location: { ...r.location, lat: m.lat, lng: m.lng } };
+      this.state.reports[m.id] = next;
+      changed.push(next);
+    }
+    for (const e of extras) {
+      if (!e.id.startsWith('seed-') || this.state.reports[e.id]) continue;
+      this.state.reports[e.id] = e;
+      changed.push(e);
+    }
+    if (changed.length) this.persist();
+    return changed;
+  }
+
   /** Lazily generate demo reports for each tile the first time it is viewed. */
   private seed(bounds: Bounds): void {
     const rowMin = Math.floor(bounds.minLat / SEED_TILE_DEG);

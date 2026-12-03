@@ -10,7 +10,8 @@ import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { Report } from '../types';
 import { useMapStore } from '../store/mapStore';
 import { useRoadRatingStore } from '../store/roadRatingStore';
-import { DEBUG, ROAD_CONFIG as C } from '../utils/constants';
+import { DATA_SOURCE, DEBUG, ROAD_CONFIG as C } from '../utils/constants';
+import { planSeedMoves } from '../lib/roads/demoSeeds';
 import {
   RATED_CLASSES,
   bboxOf,
@@ -53,8 +54,8 @@ interface RateEntry {
 
 const inBbox = (bb: Bbox, lng: number, lat: number) => lng >= bb[0] && lng <= bb[2] && lat >= bb[1] && lat <= bb[3];
 
-/** MapLibre road features -> pieces, keeping only lines with a report within ~20 m. */
-function toPieces(feats: GeoJSONFeature[], reports: Report[]): RoadPiece[] {
+/** MapLibre road features -> pieces, keeping only lines with a report within ~20 m (null = all). */
+function toPieces(feats: GeoJSONFeature[], reports: Report[] | null): RoadPiece[] {
   const out: RoadPiece[] = [];
   for (const f of feats) {
     if (typeof f.id !== 'number') continue;
@@ -67,7 +68,7 @@ function toPieces(feats: GeoJSONFeature[], reports: Report[]): RoadPiece[] {
       const coords = raw as LngLat[];
       if (coords.length < 2) continue;
       const bb = growBbox(bboxOf(coords), 20);
-      if (!reports.some((r) => inBbox(bb, r.location.lng, r.location.lat))) continue;
+      if (reports && !reports.some((r) => inBbox(bb, r.location.lng, r.location.lat))) continue;
       out.push({ wayId: f.id, cls, surface, coords });
     }
   }
@@ -109,6 +110,8 @@ export function useRoadRatings(
   const optsRef = useRef(opts);
   optsRef.current = opts;
   const lowEnd = useRef(isLowEndDevice());
+  /** Demo seeds already checked against the roads this session. */
+  const seedsDone = useRef(new Set<string>());
 
   /** Push the current rated list into the map source (cheap; deduped per source instance). */
   const push = useCallback(() => {
@@ -162,6 +165,23 @@ export function useRoadRatings(
         filter: ['in', ['get', 'class'], ['literal', RATED_CLASSES]],
       });
       feats = raw.length;
+      if (DATA_SOURCE === 'mock') {
+        // Demo only (spec 8): put seeds that sit in the strict view onto roads, once each.
+        const strict: Bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+        const fresh = inView.filter(
+          (r) => r.id.startsWith('seed-') && !seedsDone.current.has(r.id) && inBbox(strict, r.location.lng, r.location.lat)
+        );
+        if (fresh.length) {
+          const plan = planSeedMoves(fresh, toPieces(raw, null), now);
+          for (const id of plan.done) seedsDone.current.add(id);
+          const known = new Set(all.map((r) => r.id));
+          const extras = plan.extras.filter((e) => !known.has(e.id));
+          if (plan.moves.length || extras.length) {
+            useMapStore.getState().applyDemoSeedMoves(plan.moves, extras);
+            lastInput.current = ''; // the store change schedules a fresh compute
+          }
+        }
+      }
       const cache = segCache.current;
       for (const s of piecesToSegments(toPieces(raw, inView))) {
         cache.delete(s.key); // re-insert = most recent last

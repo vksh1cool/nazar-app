@@ -35,6 +35,8 @@ interface MapState {
   addReport: (input: NewReport) => Report;
   verifyReport: (id: string, userId: string) => void;
   applyReportsEvent: (event: ReportsEvent) => void;
+  /** Demo only: seed reports moved onto roads plus pothole clusters (ROAD-QUALITY-SPEC 8). */
+  applyDemoSeedMoves: (moves: Array<{ id: string; lat: number; lng: number }>, extras: Report[]) => void;
 }
 
 // Spatial index kept in step with `reports` for O(k) proximity queries.
@@ -109,6 +111,8 @@ export const useMapStore = create<MapState>((set, get) => ({
     const report = get().reports.find((r) => r.id === id);
     if (report) reportsRepository.confirm(report, userId);
   },
+
+  applyDemoSeedMoves: (moves, extras) => reportsRepository.placeDemoSeeds(moves, extras),
 
   applyReportsEvent: (event) => {
     const { reports, selectedReport } = get();

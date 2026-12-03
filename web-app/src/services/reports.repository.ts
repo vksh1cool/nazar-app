@@ -125,6 +125,19 @@ export class ReportsRepository {
     return this.applyPending(reports, areaBounds(key));
   }
 
+  /**
+   * Demo only: move seed reports onto roads (mock data source). A no-op on the HTTP source.
+   * Clears the area cache so a refresh cannot bring the old positions back.
+   */
+  placeDemoSeeds(moves: Array<{ id: string; lat: number; lng: number }>, extras: Report[]): void {
+    const src = this.source as Partial<{ placeSeedsOnRoads: (m: typeof moves, e: Report[]) => Report[] }>;
+    if (typeof src.placeSeedsOnRoads !== 'function') return;
+    const changed = src.placeSeedsOnRoads(moves, extras);
+    if (!changed.length) return;
+    this.query.invalidateAll();
+    this.emit({ upserted: changed, removed: [] });
+  }
+
   /** Cached reports for an area (fresh or stale) without touching the network. */
   peekArea(center: Coordinates): Report[] | undefined {
     const key = areaKeyFor(center);
