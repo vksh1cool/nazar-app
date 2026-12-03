@@ -1,25 +1,22 @@
 /** @type {import('tailwindcss').Config} */
+// UI-DIET-SPEC 2.3: one neutral scale, one blue accent, red only for SOS and danger.
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
   theme: {
     extend: {
       colors: {
-        // Brand red: reserved for the brand mark and emergency (SOS) actions.
-        primary: {
-          50: '#fef2f2',
-          100: '#fee2e2',
-          200: '#fecaca',
-          300: '#fca5a5',
-          400: '#f87171',
-          500: '#ef4444',
-          600: '#dc2626',
-          700: '#b91c1c',
-          800: '#991b1b',
-          900: '#7f1d1d',
-        },
+        canvas: v('canvas'),
+        surface: v('surface'),
+        subtle: v('subtle'),
+        line: v('line'),
+        ink: { DEFAULT: v('ink'), 2: v('ink-2'), 3: v('ink-3') },
+        accent: v('accent'),
+        danger: { DEFAULT: v('danger'), soft: v('danger-soft') },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans', 'Helvetica Neue', 'Arial', 'sans-serif'],
       },
       zIndex: {
         map: '0',
@@ -31,32 +28,11 @@ export default {
         toast: '60',
         'sos-overlay': '70',
       },
-      boxShadow: {
-        panel: '0 1px 2px rgba(24, 24, 27, 0.04), 0 8px 24px -6px rgba(24, 24, 27, 0.12)',
-        fab: '0 6px 16px -4px rgba(24, 24, 27, 0.35)',
-        sos: '0 0 0 6px rgba(220, 38, 38, 0.18), 0 10px 28px -6px rgba(220, 38, 38, 0.55)',
-      },
+      boxShadow: { overlay: '0 1px 3px rgb(0 0 0 / 0.14)' },
       keyframes: {
-        'fade-in': { from: { opacity: '0' }, to: { opacity: '1' } },
-        'sheet-up': {
-          from: { transform: 'translateY(24px)', opacity: '0' },
-          to: { transform: 'translateY(0)', opacity: '1' },
-        },
-        'toast-in': {
-          from: { transform: 'translateY(-8px) scale(0.98)', opacity: '0' },
-          to: { transform: 'translateY(0) scale(1)', opacity: '1' },
-        },
-        'sos-ring': {
-          '0%': { transform: 'scale(1)', opacity: '0.55' },
-          '100%': { transform: 'scale(1.55)', opacity: '0' },
-        },
+        'sheet-up': { from: { transform: 'translateY(16px)', opacity: '0' }, to: { transform: 'none', opacity: '1' } },
       },
-      animation: {
-        'fade-in': 'fade-in 150ms ease-out',
-        'sheet-up': 'sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'toast-in': 'toast-in 200ms cubic-bezier(0.16, 1, 0.3, 1)',
-        'sos-ring': 'sos-ring 1.8s cubic-bezier(0, 0, 0.2, 1) infinite',
-      },
+      animation: { 'sheet-up': 'sheet-up 150ms ease-out' },
     },
   },
   plugins: [],
