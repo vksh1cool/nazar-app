@@ -1,7 +1,8 @@
 // Demo tools behind the profile button: simulated jam and the officer screen.
 
 import { useState } from 'react';
-import { Car, ShieldCheck } from 'lucide-react';
+import { Car, Navigation, ShieldCheck } from 'lucide-react';
+import { speechService } from '../../services/speech.service';
 import { useDemoStore } from '../../store/demoStore';
 import { useMapStore } from '../../store/mapStore';
 import { useUserStore } from '../../store/userStore';
@@ -17,6 +18,15 @@ export function DemoMenu({ dark }: { dark: boolean }) {
   const newAlerts = useDemoStore((s) => s.alerts.filter((a) => a.status === 'new').length);
   const startJamSimulation = useDemoStore((s) => s.startJamSimulation);
   const setOfficerOpen = useDemoStore((s) => s.setOfficerOpen);
+  const riding = useDemoStore((s) => s.riding);
+  const startDemoRide = useDemoStore((s) => s.startDemoRide);
+
+  const demoRide = () => {
+    // Inside the tap, so mobile browsers allow the chime and the voice.
+    speechService.prime();
+    void startDemoRide(user?.id ?? 'anonymous');
+    setOpen(false);
+  };
 
   const simulateJam = () => {
     const { userLocation, center, setViewRadius } = useMapStore.getState();
@@ -52,7 +62,17 @@ export function DemoMenu({ dark }: { dark: boolean }) {
           onClose={() => setOpen(false)}
         >
           <div className="space-y-3 px-5 pb-6 sm:px-6">
-            <Button size="lg" fullWidth icon={Car} onClick={simulateJam} disabled={simulating}>
+            <Button size="lg" fullWidth icon={Navigation} onClick={demoRide} disabled={riding}>
+              {riding ? 'Demo ride running...' : 'Demo ride to the nearest pothole'}
+            </Button>
+            <Button
+              size="lg"
+              variant="secondary"
+              fullWidth
+              icon={Car}
+              onClick={simulateJam}
+              disabled={simulating}
+            >
               {simulating ? 'Simulation running...' : 'Simulate traffic jam'}
             </Button>
             <Button

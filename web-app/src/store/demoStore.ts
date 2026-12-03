@@ -4,9 +4,11 @@
 import { create } from 'zustand';
 import type { Coordinates } from '../types';
 import { detectJam, JAM_RULE, type RiderSample } from '../lib/jam/detectJam';
-import { useMapStore } from './mapStore';
+import { getNearbyReports, useMapStore } from './mapStore';
 import { toast } from './toastStore';
 import { generateId } from '../utils/helpers';
+import { locationService } from '../services/location.service';
+import { rideEnds, roadPath, sample } from '../lib/demo/demoRide';
 
 const M_PER_DEG = 111_320;
 const RIDER_COUNT = 8;
@@ -14,6 +16,13 @@ const TICK_MS = 700;
 const MAX_TICKS = 10;
 const JAM_AHEAD_M = 350;
 const CLEAR_RIDERS_AFTER_MS = 20_000;
+/** Demo ride: 30 km/h, one fix per second, starting 500 m before the hazard. */
+const RIDE_SPEED_KMH = 30;
+const RIDE_TICK_MS = 1000;
+const RIDE_LEAD_M = 500;
+const RIDE_PAST_M = 80;
+const RIDE_SEARCH_M = 3000;
+const DEMO_HAZARD_NORTH_M = 450;
 
 export interface JamAlert {
   id: string;
@@ -30,6 +39,10 @@ interface DemoState {
   simulating: boolean;
   alerts: JamAlert[];
   officerOpen: boolean;
+  /** A simulated rider is driving Drive Mode (real GPS is ignored). */
+  riding: boolean;
+  startDemoRide: (reportedBy: string) => Promise<void>;
+  stopDemoRide: () => void;
   startJamSimulation: (around: Coordinates, reportedBy: string) => void;
   acknowledge: (id: string) => void;
   setOfficerOpen: (open: boolean) => void;
@@ -42,11 +55,78 @@ function offset(c: Coordinates, northM: number, eastM: number): Coordinates {
   };
 }
 
+let rideTimer: ReturnType<typeof setInterval> | null = null;
+/** Bumped on every start/stop so a ride still fetching its route can tell it was cancelled. */
+let rideToken = 0;
+
 export const useDemoStore = create<DemoState>((set, get) => ({
   riders: [],
   simulating: false,
   alerts: [],
   officerOpen: false,
+  riding: false,
+
+  startDemoRide: async (reportedBy) => {
+    if (get().riding) return;
+    const token = ++rideToken;
+    const map = useMapStore.getState();
+    const from = map.userLocation ?? map.center;
+
+    let target: Coordinates | undefined = getNearbyReports(
+      from,
+      RIDE_SEARCH_M,
+      (r) => r.type === 'pothole' && r.status === 'verified'
+    )[0]?.item.location;
+    if (!target) {
+      // No verified pothole nearby: add one clearly labelled demo hazard.
+      target = offset(from, DEMO_HAZARD_NORTH_M, 0);
+      map.addReport({
+        type: 'pothole',
+        location: { ...target, accuracy: 10 },
+        imageUrl: '',
+        imageHash: '',
+        description: 'Demo hazard for the simulated ride.',
+        status: 'verified',
+        reportedBy,
+      });
+    }
+
+    const { start, end } = rideEnds(from, target, RIDE_LEAD_M, RIDE_PAST_M);
+    set({ riding: true });
+    locationService.setSimulation(true);
+    locationService.injectFix({ ...start, accuracy: 8, timestamp: Date.now(), speedKmh: 0, heading: null });
+    map.setDriveMode(true);
+
+    const path = await roadPath(start, end);
+    if (token !== rideToken || !get().riding) return; // stopped while routing
+    const points = sample(path, (RIDE_SPEED_KMH / 3.6) * (RIDE_TICK_MS / 1000));
+
+    let i = 0;
+    rideTimer = setInterval(() => {
+      const p = points[i++];
+      if (!p) {
+        get().stopDemoRide();
+        toast.info('Demo ride finished');
+        return;
+      }
+      locationService.injectFix({
+        lat: p.lat,
+        lng: p.lng,
+        accuracy: 8,
+        timestamp: Date.now(),
+        speedKmh: RIDE_SPEED_KMH,
+        heading: p.heading,
+      });
+    }, RIDE_TICK_MS);
+  },
+
+  stopDemoRide: () => {
+    rideToken++;
+    if (rideTimer) clearInterval(rideTimer);
+    rideTimer = null;
+    locationService.setSimulation(false);
+    if (get().riding) set({ riding: false });
+  },
 
   startJamSimulation: (around, reportedBy) => {
     if (get().simulating) return;

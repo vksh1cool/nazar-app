@@ -32,6 +32,8 @@ const PERSIST_MIN_DISTANCE_M = 50;
 const PERSIST_MIN_INTERVAL_MS = 60_000;
 const HEADING_MIN_MOVEMENT_M = 5;
 const REPLAY_MAX_AGE_MS = 10_000;
+/** Faster than this between two fixes is a GPS jump, not a real ride. */
+const MAX_PLAUSIBLE_KMH = 150;
 
 class LocationService {
   private watchId: number | null = null;
@@ -39,6 +41,8 @@ class LocationService {
   private lastFix: LocationFix | null = null;
   private lastPersisted: LocationFix | null = null;
   private readonly pending = new Map<boolean, Promise<LocationFix>>();
+  /** Demo ride: real GPS is ignored and fixes come from injectFix(). */
+  private simulating = false;
   private readonly lastKnown = new PersistentCache<Coordinates>('location', {
     version: 1,
     defaultTtlMs: DAY,
@@ -70,6 +74,21 @@ class LocationService {
 
   getLastFix(): LocationFix | null {
     return this.lastFix;
+  }
+
+  /** Demo only: ignore real GPS and accept injected fixes instead. */
+  setSimulation(on: boolean): void {
+    this.simulating = on;
+  }
+
+  isSimulating(): boolean {
+    return this.simulating;
+  }
+
+  /** Demo only: hand a simulated fix to every subscriber (not persisted). */
+  injectFix(fix: LocationFix): void {
+    this.lastFix = fix;
+    for (const s of this.subscribers) s.onFix(fix);
   }
 
   /** One-shot position lookup. Concurrent calls share a single request. */
@@ -105,6 +124,7 @@ class LocationService {
   }
 
   private requestFix(highAccuracy: boolean): Promise<LocationFix> {
+    if (this.simulating && this.lastFix) return Promise.resolve(this.lastFix);
     const inflight = this.pending.get(highAccuracy);
     if (inflight) return inflight;
 
@@ -129,10 +149,12 @@ class LocationService {
 
     this.watchId = navigator.geolocation.watchPosition(
       (position) => {
+        if (this.simulating) return;
         const fix = this.record(position);
         for (const s of this.subscribers) s.onFix(fix);
       },
       (error) => {
+        if (this.simulating) return;
         const err = new Error(this.getErrorMessage(error.code));
         for (const s of this.subscribers) s.onError?.(err);
       },
@@ -161,6 +183,8 @@ class LocationService {
       // Ignore movement within GPS noise so a parked phone does not "drive".
       speedKmh = moved < Math.min(accuracy, 20) ? 0 : (moved / dtSeconds) * 3.6;
     }
+    // A jump between two fixes is not a speed: keep the previous reading.
+    if (speedKmh !== null && speedKmh > MAX_PLAUSIBLE_KMH) speedKmh = prev?.speedKmh ?? null;
 
     let derivedHeading: number | null = prev?.heading ?? null;
     if (typeof heading === 'number' && Number.isFinite(heading)) {

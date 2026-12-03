@@ -6,6 +6,7 @@ import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 import { getNearbyReports, useMapStore } from '../../store/mapStore';
 import { useUserStore } from '../../store/userStore';
 import { toast } from '../../store/toastStore';
+import { useDemoStore } from '../../store/demoStore';
 import { speechService, type VoiceLanguage } from '../../services/speech.service';
 import { locationService } from '../../services/location.service';
 import { formatDistance } from '../../utils/geo';
@@ -18,7 +19,12 @@ import { MapErrorBoundary } from '../Map/MapErrorBoundary';
 const SPEED_WARNING_KMH = 60;
 const ALERT_VISIBLE_MS = 8000;
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const SIDE_LABEL = { left: 'on the left', right: 'on the right', center: 'in the middle', unknown: '' } as const;
+const SIDE_LABEL = {
+  left: 'on the left',
+  right: 'on the right',
+  center: 'in the middle',
+  unknown: '',
+} as const;
 /** A bump this close to a known pothole confirms it instead of adding a duplicate. */
 const BUMP_MATCH_RADIUS_M = 25;
 
@@ -68,6 +74,10 @@ export function DriveModeView() {
   const simulateBump = useSimulateBump();
   // Drive Mode keeps working without the street map (voice is the main channel).
   const [mapOk, setMapOk] = useState(hasWebGL);
+  const riding = useDemoStore((s) => s.riding);
+
+  // Leaving Drive Mode by any route ends a demo ride and hands GPS back.
+  useEffect(() => () => useDemoStore.getState().stopDemoRide(), []);
 
   useEffect(() => {
     if (!lastAlert) return;
@@ -104,6 +114,11 @@ export function DriveModeView() {
           <Satellite size={16} aria-hidden />
           {error ? error : accuracy !== undefined ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
         </span>
+        {riding && (
+          <span className="inline-flex h-9 items-center rounded-full bg-sky-500/20 px-3 text-sm font-semibold text-sky-200">
+            Demo ride
+          </span>
+        )}
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium text-zinc-200">
           <Bell size={16} aria-hidden />
           {alertsGiven} {alertsGiven === 1 ? 'alert' : 'alerts'}
@@ -141,7 +156,7 @@ export function DriveModeView() {
                 mode="drive"
                 heading={heading}
                 speedKmh={speedKmh}
-                alertingId={showAlert ? lastAlert?.reportId ?? null : null}
+                alertingId={showAlert ? (lastAlert?.reportId ?? null) : null}
                 onUnavailable={() => setMapOk(false)}
               />
             </Suspense>
@@ -199,10 +214,10 @@ export function DriveModeView() {
 
       {/* Hazards ahead */}
       <section
-        aria-label="Verified hazards nearby"
+        aria-label="Verified hazards ahead"
         className="rounded-3xl bg-white/[0.06] p-4 ring-1 ring-white/10"
       >
-        <h2 className="mb-2 text-sm font-semibold text-zinc-400">Verified hazards within 300 m</h2>
+        <h2 className="mb-2 text-sm font-semibold text-zinc-400">Ahead (verified, within 300 m)</h2>
         {nearby.length === 0 ? (
           <p className="flex items-center gap-2 py-2 text-base font-medium text-zinc-200">
             <CircleCheck size={20} className="text-emerald-400" aria-hidden />

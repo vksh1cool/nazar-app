@@ -9,13 +9,7 @@ import { getNearbyReports, useMapStore } from '../store/mapStore';
 import { calculateBearing, calculateSide } from '../utils/geo';
 import { VOICE_CONFIG } from '../utils/constants';
 import type { SpatialHit } from '../lib/geo/spatialIndex';
-import {
-  createPlannerState,
-  markSpoken,
-  onSpeechEnd,
-  plan,
-  type Candidate,
-} from '../voice/planner';
+import { createPlannerState, markSpoken, onSpeechEnd, plan, type Candidate } from '../voice/planner';
 import { bumpSeen, loadSeen } from '../voice/seen';
 
 /** Radius of the "nearby" list shown on screen. */
@@ -75,7 +69,14 @@ export function useDriveAlerts(): DriveAlertsState {
   evaluateRef.current = (fix: Fix) => {
     if (!alive.current) return;
     const { location, heading, speedKmh } = fix;
-    const nearby = getNearbyReports(location, NEARBY_RADIUS_M, (r) => r.status === 'verified');
+    const within = getNearbyReports(location, NEARBY_RADIUS_M, (r) => r.status === 'verified');
+    // Only what is ahead: a hazard already passed is never listed or spoken.
+    const nearby =
+      heading === null
+        ? within
+        : within.filter(
+            ({ item }) => angleBetween(heading, calculateBearing(location, item.location)) <= AHEAD_CONE_DEG
+          );
     setState((prev) => ({ ...prev, location, heading, nearby }));
 
     const replanIn = (ms: number) => {
@@ -94,7 +95,6 @@ export function useDriveAlerts(): DriveAlertsState {
     const candidates: Candidate[] = [];
     for (const { item, distance } of nearby) {
       const bearing = calculateBearing(location, item.location);
-      if (heading !== null && angleBetween(heading, bearing) > AHEAD_CONE_DEG) continue;
       candidates.push({
         id: item.id,
         type: item.type,
