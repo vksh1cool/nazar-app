@@ -8,7 +8,7 @@ import { getNearbyReports, useMapStore } from './mapStore';
 import { toast } from './toastStore';
 import { generateId } from '../utils/helpers';
 import { locationService } from '../services/location.service';
-import { rideEnds, roadPath, sample } from '../lib/demo/demoRide';
+import { rideEnds, ridePath, sample } from '../lib/demo/demoRide';
 
 const M_PER_DEG = 111_320;
 const RIDER_COUNT = 8;
@@ -88,13 +88,13 @@ export const useDemoStore = create<DemoState>((set, get) => ({
       });
     }
 
-    const { start, end } = rideEnds(from, target, RIDE_LEAD_M, RIDE_PAST_M);
+    const { start } = rideEnds(from, target, RIDE_LEAD_M, RIDE_PAST_M);
     set({ riding: true });
     locationService.setSimulation(true);
     locationService.injectFix({ ...start, accuracy: 8, timestamp: Date.now(), speedKmh: 0, heading: null });
     map.setDriveMode(true);
 
-    const path = await roadPath(start, end);
+    const path = await ridePath(start, target, RIDE_PAST_M);
     if (token !== rideToken || !get().riding) return; // stopped while routing
     const points = sample(path, (RIDE_SPEED_KMH / 3.6) * (RIDE_TICK_MS / 1000));
 

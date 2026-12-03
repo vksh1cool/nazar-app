@@ -8,6 +8,8 @@ import { calculateBearing, calculateDistance } from '../../utils/geo';
 const OSRM = 'https://router.project-osrm.org/route/v1/driving';
 const ROUTE_TIMEOUT_MS = 4000;
 const EARTH_RADIUS_M = 6_371_000;
+/** A route longer than this many times the straight line is a detour: ride straight instead. */
+const MAX_DETOUR_RATIO = 2;
 
 export interface RidePoint extends Coordinates {
   heading: number;
@@ -60,6 +62,33 @@ export async function roadPath(a: Coordinates, b: Coordinates): Promise<Coordina
     clearTimeout(timer);
   }
   return [a, b];
+}
+
+function pathLength(path: Coordinates[]): number {
+  let m = 0;
+  for (let i = 1; i < path.length; i++) m += calculateDistance(path[i - 1], path[i]);
+  return m;
+}
+
+/**
+ * The ride: along the road from `start` towards the hazard, then straight
+ * through the hazard itself and `pastM` metres beyond it. Mock hazards are
+ * often off the road graph, so the last stretch is always a straight line
+ * that passes the hazard; a long detour falls back to a straight ride.
+ */
+export async function ridePath(
+  start: Coordinates,
+  target: Coordinates,
+  pastM: number
+): Promise<Coordinates[]> {
+  let path = await roadPath(start, target);
+  if (pathLength(path) > MAX_DETOUR_RATIO * calculateDistance(start, target)) path = [start, target];
+  const last = path[path.length - 1];
+  const from = calculateDistance(last, target) > 5 ? last : (path[path.length - 2] ?? start);
+  const bearing =
+    calculateDistance(from, target) < 1 ? calculateBearing(start, target) : calculateBearing(from, target);
+  if (calculateDistance(last, target) > 1) path = [...path, target];
+  return [...path, destination(target, bearing, pastM)];
 }
 
 /** Points every `stepM` metres along a polyline, each with its heading. */

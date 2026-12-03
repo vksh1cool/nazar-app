@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { calculateDistance } from '../../utils/geo';
-import { destination, rideEnds, roadPath, sample } from './demoRide';
+import { destination, rideEnds, ridePath, roadPath, sample } from './demoRide';
 
 const GODOWLIA = { lat: 25.3109, lng: 83.0107 };
 
@@ -70,5 +70,35 @@ describe('roadPath', () => {
       { lat: 25.31, lng: 83.01 },
       { lat: 25.32, lng: 83.02 },
     ]);
+  });
+});
+
+describe('ridePath', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('always passes through the hazard and ends past it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+    const start = destination(GODOWLIA, 180, 500);
+    const path = await ridePath(start, GODOWLIA, 80);
+    expect(path).toContainEqual(GODOWLIA);
+    expect(calculateDistance(path[path.length - 1], GODOWLIA)).toBeCloseTo(80, -1);
+  });
+
+  it('rides straight when the route is a long detour', async () => {
+    const start = destination(GODOWLIA, 180, 500);
+    const far = destination(GODOWLIA, 90, 3000);
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        json: async () => ({
+          routes: [{ geometry: { coordinates: [start, far, GODOWLIA].map((p) => [p.lng, p.lat]) } }],
+        }),
+      })
+    );
+    const path = await ridePath(start, GODOWLIA, 80);
+    expect(path).toHaveLength(3);
+    expect(path[0]).toEqual(start);
   });
 });
