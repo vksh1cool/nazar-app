@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Plus } from 'lucide-react';
-import { ReportModal } from './ReportModal';
+const ReportModal = lazy(() => import('./ReportModal').then((m) => ({ default: m.ReportModal })));
 
 export function ReportButton() {
   const [isOpen, setIsOpen] = useState(false);
@@ -17,7 +17,11 @@ export function ReportButton() {
         Report
       </button>
 
-      {isOpen && <ReportModal onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <Suspense fallback={null}>
+          <ReportModal onClose={() => setIsOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

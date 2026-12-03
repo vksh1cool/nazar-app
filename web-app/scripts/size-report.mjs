@@ -11,7 +11,9 @@ const sum = { initialJs: 0, initialCss: 0, lazyJs: 0 };
 for (const f of readdirSync('dist/assets').filter((f) => /\.(js|css)$/.test(f))) {
   const size = kb(f);
   const initial = html.includes(f);
-  const key = f.endsWith('.css') ? (initial ? 'initialCss' : null) : initial ? 'initialJs' : 'lazyJs';
+  // lazyJs is the map (MapLibre + NazarMap); lazy screens (Drive, Officer, Report, Profile) are listed only.
+  const map = /^(maplibre-gl|NazarMap)-/.test(f);
+  const key = f.endsWith('.css') ? (initial ? 'initialCss' : null) : initial ? 'initialJs' : map ? 'lazyJs' : null;
   if (key) sum[key] += size;
   console.log(`${initial ? 'INITIAL' : 'lazy   '} ${size.toFixed(1).padStart(7)} KB  ${f}`);
 }

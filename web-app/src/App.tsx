@@ -1,20 +1,24 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { MapView } from './components/Map/MapView';
 import { ReportsPanel } from './components/Map/ReportsPanel';
 import { ReportButton } from './components/Report/ReportButton';
 import { ReportDetailsSheet } from './components/Report/ReportDetailsSheet';
 import { SOSButton } from './components/SOS/SOSButton';
 import { SOSOverlay } from './components/SOS/SOSOverlay';
-import { DriveModeView } from './components/DriveMode/DriveModeView';
 import { AppHeader } from './components/Layout/AppHeader';
 import { Toaster } from './components/ui/Toaster';
-import { OfficerView } from './components/Demo/OfficerView';
 import { useMapStore, initReportsSync } from './store/mapStore';
 import { useUserStore } from './store/userStore';
 import { useSOSStore } from './store/sosStore';
 import { speechService } from './services/speech.service';
 import { generateId } from './utils/helpers';
 import { FirstRunSheet } from './components/Onboarding/FirstRunSheet';
+
+// Screens most riders never open load on demand (UI-DIET-SPEC 7 item 6). SOS stays eager.
+const DriveModeView = lazy(() =>
+  import('./components/DriveMode/DriveModeView').then((m) => ({ default: m.DriveModeView }))
+);
+const OfficerView = lazy(() => import('./components/Demo/OfficerView').then((m) => ({ default: m.OfficerView })));
 
 function useBootstrap() {
   const user = useUserStore((s) => s.user);
@@ -53,7 +57,9 @@ function App() {
   if (role === 'officer') {
     return (
       <div className="relative h-full w-full overflow-hidden">
-        <OfficerView />
+        <Suspense fallback={null}>
+          <OfficerView />
+        </Suspense>
         <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-dock flex justify-end px-3 pt-3">
           <SOSButton />
         </div>
@@ -65,7 +71,13 @@ function App() {
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {driveMode ? <DriveModeView /> : <MapView />}
+      {driveMode ? (
+        <Suspense fallback={null}>
+          <DriveModeView />
+        </Suspense>
+      ) : (
+        <MapView />
+      )}
 
       <AppHeader />
 
