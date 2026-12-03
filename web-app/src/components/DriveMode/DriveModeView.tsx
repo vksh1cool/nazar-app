@@ -202,7 +202,7 @@ export function DriveModeView() {
       <button
         type="button"
         onClick={simulateBump}
-        className="mt-3 inline-flex h-11 items-center gap-2 self-start rounded-full bg-white/10 px-4 text-sm font-semibold text-zinc-200 ring-1 ring-white/15 hover:bg-white/15"
+        className="mt-3 inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-white/10 px-4 text-sm font-semibold text-zinc-200 ring-1 ring-white/15 hover:bg-white/15"
       >
         <Activity size={16} aria-hidden />
         Simulate bump
