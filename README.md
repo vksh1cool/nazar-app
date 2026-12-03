@@ -2,7 +2,7 @@
 
 An India-first civic reporting and personal safety PWA. Riders report potholes, garbage and traffic jams, the app rates each road, speaks short alerts before a hazard, and has an SOS that dials 112.
 
-**Live app:** https://nazar-app-6ko.pages.dev (works on phones and laptops; on a laptop, start the Demo ride from the header menu).
+**Live app:** https://nazarapp.pages.dev (works on phones and laptops; on a laptop, start the Demo ride from the header menu).
 
 Built for the Kiroween 2026 hackathon. Kiro specs, steering and hooks are in `.kiro/`; [docs/HOW-WE-USED-KIRO.md](./docs/HOW-WE-USED-KIRO.md) says what else was used.
 
