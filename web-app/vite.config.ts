@@ -28,7 +28,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
+        // MapLibre (~1 MB) is not precached on install (UI-DIET P1 item 9): riders who never
+        // open the map, and Save-Data users, skip it. It is cached the first time the map loads.
+        globIgnores: ['**/maplibre-gl-*.js'],
         runtimeCaching: [
+          {
+            urlPattern: /\/assets\/maplibre-gl-.*\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'maplibre', expiration: { maxEntries: 2 } }
+          },
           // OpenFreeMap (MAP-SPEC 9): only tiles the user actually viewed are
           // cached. No prefetch or bulk download (their terms forbid it).
           {
@@ -73,7 +81,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden', // maps are built but not referenced from the served files (P1 item 12)
     rollupOptions: {
       output: {
         manualChunks: {
