@@ -1,25 +1,71 @@
-// Speech synthesis service for Drive Mode voice alerts.
+// Speech for Drive Mode: one calm line at a time, a natural voice, a soft chime first.
+// Never cuts a line off to make room (cancel() only from stop()); goes quiet while the SOS siren plays.
+// Source: docs/specs-2026-12-03/VOICE-SPEC.md, section 6.6.
 
-import { VOICE_SIDE_PHRASES, VOICE_TEMPLATES } from '../utils/constants';
-import type { VoiceAlert } from '../types';
+import { sirenService } from './siren.service';
+import { chimeService } from './chime.service';
+import { toast } from '../store/toastStore';
+import { pickVoice } from '../voice/voicePicker';
+import { SYSTEM, type Lang, type SystemKey } from '../voice/lines';
 
-export type VoiceLanguage = 'en' | 'hi';
+export type VoiceLanguage = Lang;
 
-const LANG_TAGS: Record<VoiceLanguage, string> = { en: 'en-IN', hi: 'hi-IN' };
-
-/** Round spoken distances so alerts sound natural ("80 meters", not "83"). */
-function spokenDistance(meters: number): number {
-  if (meters < 20) return Math.max(5, Math.round(meters / 5) * 5);
-  return Math.round(meters / 10) * 10;
+export interface Utterance {
+  text: string;
+  /** English twin, spoken when the phone has no Hindi voice. */
+  textEn?: string;
+  lang: Lang;
+  rate: number;
+  pitch: number;
+  volume: number;
+  /** Pause between the chime and the words. */
+  gapMs: number;
+  chime: boolean;
 }
 
-class SpeechService {
-  private readonly synthesis: SpeechSynthesis | null =
-    typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-  private voices: SpeechSynthesisVoice[] = [];
-  private language: VoiceLanguage = 'en';
+/** System lines: calm tone, no chime. */
+const CALM = { rate: 0.95, pitch: 1, volume: 1, gapMs: 150, chime: false } as const;
 
-  constructor() {
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+export interface SpeechDeps {
+  synthesis?: SpeechSynthesis | null;
+  subscribeSiren?: (listener: (playing: boolean) => void) => () => void;
+  chime?: { prime(): void; play(): Promise<void> };
+  notifyHindiMissing?: () => void;
+}
+
+function defaultSynthesis(): SpeechSynthesis | null {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
+}
+
+export class SpeechService {
+  private readonly synthesis: SpeechSynthesis | null;
+  private readonly chime: NonNullable<SpeechDeps['chime']>;
+  private readonly notifyHindiMissing: () => void;
+  private voices: SpeechSynthesisVoice[] = [];
+  private language: Lang = 'en';
+  /** Kept as a field: Chrome can drop onend if the utterance is garbage-collected. */
+  private current: SpeechSynthesisUtterance | null = null;
+  /** True from the chime until the words end. */
+  private starting = false;
+  /** Bumped by stop(), so a line waiting on its chime does not start afterwards. */
+  private epoch = 0;
+  private suppressed = false;
+  private hindiMissingWarned = false;
+
+  constructor(deps: SpeechDeps = {}) {
+    this.synthesis = deps.synthesis !== undefined ? deps.synthesis : defaultSynthesis();
+    this.chime = deps.chime ?? chimeService;
+    this.notifyHindiMissing =
+      deps.notifyHindiMissing ?? (() => toast.info('Hindi voice not installed', 'Using English voice alerts.'));
+    const subscribe = deps.subscribeSiren ?? ((l) => sirenService.subscribe(l));
+    // SOS wins: while the siren plays, hazard speech is quiet and any line in progress stops.
+    subscribe((on) => {
+      this.suppressed = on;
+      if (on) this.stop();
+    });
+
     if (!this.synthesis) return;
     const load = () => {
       this.voices = this.synthesis?.getVoices() ?? [];
@@ -29,71 +75,96 @@ class SpeechService {
     this.synthesis.addEventListener?.('voiceschanged', load);
   }
 
-  setLanguage(lang: VoiceLanguage): void {
+  setLanguage(lang: Lang): void {
     this.language = lang;
   }
 
-  getLanguage(): VoiceLanguage {
+  getLanguage(): Lang {
     return this.language;
-  }
-
-  speak(alert: VoiceAlert): Promise<void> {
-    return new Promise((resolve, reject) => {
-      if (!this.synthesis) {
-        reject(new Error('Speech synthesis not supported'));
-        return;
-      }
-
-      // Newest hazard wins; never queue stale announcements.
-      this.synthesis.cancel();
-
-      const utterance = new SpeechSynthesisUtterance(alert.text);
-      const voice = this.pickVoice();
-      if (voice) utterance.voice = voice;
-      utterance.lang = LANG_TAGS[this.language];
-      utterance.rate = 1.0;
-      utterance.pitch = 1.0;
-      utterance.volume = 1.0;
-      utterance.onend = () => resolve();
-      utterance.onerror = (event) => reject(new Error(event.error));
-
-      this.synthesis.speak(utterance);
-    });
-  }
-
-  generateAlert(alert: Omit<VoiceAlert, 'text'>): VoiceAlert {
-    const template = VOICE_TEMPLATES[this.language][alert.type] ?? VOICE_TEMPLATES[this.language].pothole;
-    const text = template
-      .replace('{distance}', String(spokenDistance(alert.distance)))
-      .replace('{side}', VOICE_SIDE_PHRASES[this.language][alert.side]);
-    return { ...alert, text };
-  }
-
-  speakText(text: string): Promise<void> {
-    return this.speak({ distance: 0, side: 'center', type: 'pothole', text });
-  }
-
-  stop(): void {
-    this.synthesis?.cancel();
   }
 
   isSupported(): boolean {
     return this.synthesis !== null;
   }
 
-  isSpeaking(): boolean {
-    return this.synthesis?.speaking ?? false;
+  isSuppressed(): boolean {
+    return this.suppressed;
   }
 
-  private pickVoice(): SpeechSynthesisVoice | null {
-    const tag = LANG_TAGS[this.language];
-    const base = tag.split('-')[0];
-    return (
-      this.voices.find((v) => v.lang === tag) ??
-      this.voices.find((v) => v.lang.startsWith(base)) ??
-      this.voices.find((v) => v.default) ??
-      null
-    );
+  /** A line is chiming or speaking. New lines wait for it (the planner keeps them pending). */
+  isBusy(): boolean {
+    return this.starting || !!this.current || (this.synthesis?.speaking ?? false);
+  }
+
+  /** Call inside the tap that starts Drive Mode: unlocks mobile audio and says driveStart. */
+  prime(): void {
+    this.chime.prime();
+    void this.saySystem('driveStart');
+  }
+
+  /** A system line in the current language: calm tone, no chime. */
+  saySystem(key: SystemKey): Promise<boolean> {
+    return this.say({ text: SYSTEM[this.language][key], textEn: SYSTEM.en[key], lang: this.language, ...CALM });
+  }
+
+  /** Speak one line. Resolves true when it was spoken, false when skipped (busy, SOS, unsupported). */
+  async say(u: Utterance): Promise<boolean> {
+    const synth = this.synthesis;
+    if (!synth || this.suppressed || this.isBusy()) return false;
+    this.starting = true;
+    const epoch = this.epoch;
+    try {
+      if (this.voices.length === 0) this.voices = synth.getVoices() ?? [];
+      let { text, lang } = u;
+      let voice = pickVoice(this.voices, lang);
+      if (!voice && lang === 'hi') {
+        // No Hindi voice on this phone: an en-IN voice reading Devanagari sounds broken, so say the English twin.
+        lang = 'en';
+        voice = pickVoice(this.voices, 'en');
+        text = u.textEn ?? text;
+        if (!this.hindiMissingWarned) {
+          this.hindiMissingWarned = true;
+          this.notifyHindiMissing();
+        }
+      }
+
+      if (u.chime) {
+        await this.chime.play();
+        await wait(u.gapMs);
+      }
+      if (this.suppressed || epoch !== this.epoch) return false;
+
+      await new Promise<void>((resolve) => {
+        const ut = new SpeechSynthesisUtterance(text);
+        if (voice) ut.voice = voice;
+        ut.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+        ut.rate = u.rate;
+        ut.pitch = u.pitch;
+        ut.volume = u.volume;
+        const done = () => {
+          clearTimeout(dog);
+          if (this.current === ut) this.current = null;
+          resolve();
+        };
+        // Chrome sometimes never fires onend.
+        const dog = setTimeout(done, text.length * 120 + 3000);
+        ut.onend = done;
+        ut.onerror = done;
+        this.current = ut;
+        synth.speak(ut);
+      });
+      return true;
+    } finally {
+      if (epoch === this.epoch) this.starting = false;
+    }
+  }
+
+  /** The only place speech is cancelled: leaving Drive Mode, or the SOS siren starting. */
+  stop(): void {
+    this.epoch += 1;
+    this.starting = false;
+    this.synthesis?.cancel();
+    this.current = null;
   }
 }
 

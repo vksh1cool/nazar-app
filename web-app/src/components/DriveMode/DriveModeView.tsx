@@ -18,7 +18,7 @@ import { MapErrorBoundary } from '../Map/MapErrorBoundary';
 const SPEED_WARNING_KMH = 60;
 const ALERT_VISIBLE_MS = 8000;
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-const SIDE_LABEL = { left: 'on the left', right: 'on the right', center: 'straight ahead' } as const;
+const SIDE_LABEL = { left: 'on the left', right: 'on the right', center: 'in the middle', unknown: '' } as const;
 /** A bump this close to a known pothole confirms it instead of adding a duplicate. */
 const BUMP_MATCH_RADIUS_M = 25;
 
@@ -35,6 +35,7 @@ function useSimulateBump() {
     const fix = locationService.getLastFix();
     if (!fix) {
       toast.warning('No GPS fix yet', 'Wait for GPS, then try again.');
+      void speechService.saySystem('bumpNoGps');
       return;
     }
     const userId = user?.id ?? 'anonymous';
@@ -42,6 +43,7 @@ function useSimulateBump() {
     if (known) {
       if (!known.item.confirmedBy.includes(userId)) verifyReport(known.item.id, userId);
       toast.success('Bump matched a known pothole', 'Counted as a confirmation.');
+      void speechService.saySystem('bumpMatched');
     } else {
       addReport({
         type: 'pothole',
@@ -53,8 +55,8 @@ function useSimulateBump() {
         reportedBy: userId,
       });
       toast.success('Bump detected', 'Logged a pothole here. Others confirm it before it alerts riders.');
+      void speechService.saySystem('bumpLogged');
     }
-    speechService.speakText('Bump detected. Pothole logged.').catch(() => undefined);
   };
 }
 
@@ -79,7 +81,9 @@ export function DriveModeView() {
 
   const changeLanguage = (lang: VoiceLanguage) => {
     setLanguage(lang);
+    if (lang === speechService.getLanguage()) return;
     speechService.setLanguage(lang);
+    void speechService.saySystem('langSwitched');
   };
 
   const speeding = speedKmh > SPEED_WARNING_KMH;
@@ -186,7 +190,8 @@ export function DriveModeView() {
           <div className="min-w-0">
             <p className="text-2xl font-bold leading-tight">{alertMeta.label} ahead</p>
             <p className="mt-1 text-lg font-medium text-white/90">
-              {formatDistance(lastAlert.distance)} · {SIDE_LABEL[lastAlert.side]}
+              {formatDistance(lastAlert.distance)}
+              {lastAlert.side !== 'unknown' && ` · ${SIDE_LABEL[lastAlert.side]}`}
             </p>
           </div>
         </div>

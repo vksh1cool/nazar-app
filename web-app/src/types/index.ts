@@ -114,7 +114,8 @@ export interface LeaderboardEntry {
 
 export interface VoiceAlert {
   distance: number;
-  side: 'left' | 'right' | 'center';
+  /** 'unknown' when the heading is unknown: the side is then left out, never guessed. */
+  side: 'left' | 'right' | 'center' | 'unknown';
   type: ReportType;
   text: string;
 }

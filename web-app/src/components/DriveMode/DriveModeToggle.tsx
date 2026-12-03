@@ -1,5 +1,6 @@
 import { Map as MapIcon, Navigation } from 'lucide-react';
 import { useMapStore } from '../../store/mapStore';
+import { speechService } from '../../services/speech.service';
 import { cx } from '../../utils/cx';
 
 /** Segmented control switching between the map and Drive Mode. */
@@ -26,7 +27,11 @@ export function DriveModeToggle({ tone = 'light' }: { tone?: 'light' | 'dark' })
             type="button"
             role="radio"
             aria-checked={active}
-            onClick={() => setDriveMode(value)}
+            onClick={() => {
+              // Inside the tap, so mobile browsers allow audio: unlock the chime and say driveStart.
+              if (value && !driveMode) speechService.prime();
+              setDriveMode(value);
+            }}
             className={cx(
               'flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold transition-colors',
               active

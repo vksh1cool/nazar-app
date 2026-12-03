@@ -69,24 +69,26 @@ export const POINTS = {
   reportResolved: 50,
 };
 
-export const VOICE_TEMPLATES = {
-  en: {
-    pothole: 'Pothole {side} in {distance} meters. Slow down.',
-    garbage: 'Garbage pile {side} in {distance} meters.',
-    jam: 'Traffic jam ahead in {distance} meters. Consider an alternate route.',
-    stillThere: 'Is this still there?',
-  },
-  hi: {
-    pothole: '{distance} meter aage, {side} pothole hai. Dhire chalayen.',
-    garbage: '{distance} meter aage, {side} kachra hai.',
-    jam: 'Aage traffic jam hai. Dusra raasta istemal karein.',
-    stillThere: 'Kya yeh abhi bhi hai?',
-  },
-};
-
-export const VOICE_SIDE_PHRASES = {
-  en: { left: 'on the left', right: 'on the right', center: 'straight ahead' },
-  hi: { left: 'left side', right: 'right side', center: 'saamne' },
+/** Drive Mode voice: spacing, merging and tone thresholds (docs/specs-2026-12-03/VOICE-SPEC.md, section 4). */
+export const VOICE_CONFIG = {
+  leadSeconds: 8, // speak ~8 s before reaching the hazard
+  minAlertM: 90, // window floor
+  maxAlertM: 150, // window ceiling (potholes, garbage)
+  jamAlertM: 300, // jams need more time
+  tooCloseM: 20, // never start a line closer than this
+  cooldownMs: 6000, // gap between hazard lines
+  mergeGapM: 60, // hazards within 60 m of each other become one line
+  staleMs: 4000, // a queued line older than this is re-planned
+  rearmAfterM: 300, // a spoken hazard can speak again only after you are this far away...
+  rearmAfterMs: 10 * 60_000, // ...and this much time has passed
+  busyCount: 3,
+  busyWindowMs: 60_000,
+  majorConfirmations: 5,
+  repeatRides: 2,
+  nightStartHour: 19,
+  nightEndHour: 6,
+  gpsLostMs: 15_000,
+  chime: true,
 } as const;
 
 /** 'mock' (default) uses the in-browser demo backend; 'http' talks to API_BASE_URL. */

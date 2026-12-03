@@ -1,19 +1,29 @@
 // Drive Mode engine: one GPS subscription, spatial-index proximity checks,
-// heading-aware voice alerts.
+// and calm voice alerts planned by src/voice/planner.ts (spacing, merging, no repeats).
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Coordinates, Report, VoiceAlert } from '../types';
 import { locationService } from '../services/location.service';
 import { speechService } from '../services/speech.service';
 import { getNearbyReports, useMapStore } from '../store/mapStore';
 import { calculateBearing, calculateSide } from '../utils/geo';
-import { DRIVE_MODE_CONFIG } from '../utils/constants';
+import { VOICE_CONFIG } from '../utils/constants';
 import type { SpatialHit } from '../lib/geo/spatialIndex';
+import {
+  createPlannerState,
+  markSpoken,
+  onSpeechEnd,
+  plan,
+  type Candidate,
+} from '../voice/planner';
+import { bumpSeen, loadSeen } from '../voice/seen';
 
 /** Radius of the "nearby" list shown on screen. */
 const NEARBY_RADIUS_M = 300;
 /** Hazards more than this many degrees off the heading count as behind. */
 const AHEAD_CONE_DEG = 75;
+/** Retry after a system line (drive start, GPS back) is still playing. */
+const BUSY_RETRY_MS = 1000;
 
 export interface DriveAlertsState {
   location: Coordinates | null;
@@ -23,6 +33,12 @@ export interface DriveAlertsState {
   lastAlert: (VoiceAlert & { reportId: string; at: number }) | null;
   alertsGiven: number;
   error: string | null;
+}
+
+interface Fix {
+  location: Coordinates;
+  heading: number | null;
+  speedKmh: number;
 }
 
 function angleBetween(a: number, b: number): number {
@@ -45,78 +61,147 @@ export function useDriveAlerts(): DriveAlertsState {
     error: null,
   });
 
-  // Reports already announced; cleared once the driver has moved well past them.
-  const alerted = useRef(new Set<string>());
-  const lastFixRef = useRef<{
-    location: Coordinates;
-    heading: number | null;
-  } | null>(null);
+  const planner = useRef(createPlannerState());
+  /** Seen counts from earlier rides, frozen at ride start. */
+  const earlierRides = useRef(loadSeen());
+  const bumpedThisRide = useRef(new Set<string>());
+  const lastFixRef = useRef<Fix | null>(null);
+  const replanTimer = useRef<ReturnType<typeof setTimeout>>();
+  const evaluateRef = useRef<(fix: Fix) => void>(() => undefined);
+  const alive = useRef(true);
+  /** No fix for gpsLostMs: no hazard lines until the next fix. */
+  const gpsLost = useRef(false);
 
-  const evaluate = useCallback((location: Coordinates, heading: number | null) => {
+  evaluateRef.current = (fix: Fix) => {
+    if (!alive.current) return;
+    const { location, heading, speedKmh } = fix;
     const nearby = getNearbyReports(location, NEARBY_RADIUS_M, (r) => r.status === 'verified');
-    const nearbyIds = new Set(nearby.map((h) => h.item.id));
+    setState((prev) => ({ ...prev, location, heading, nearby }));
 
-    // Re-arm hazards we've left behind so they alert again next time.
-    for (const id of alerted.current) {
-      if (!nearbyIds.has(id)) alerted.current.delete(id);
+    const replanIn = (ms: number) => {
+      clearTimeout(replanTimer.current);
+      replanTimer.current = setTimeout(() => {
+        if (alive.current && lastFixRef.current) evaluateRef.current(lastFixRef.current);
+      }, ms);
+    };
+
+    if (gpsLost.current || speechService.isSuppressed()) return; // GPS gone, or SOS siren: hazard speech is quiet
+    if (speechService.isBusy()) {
+      replanIn(BUSY_RETRY_MS);
+      return;
     }
 
-    let alert: DriveAlertsState['lastAlert'] = null;
+    const candidates: Candidate[] = [];
     for (const { item, distance } of nearby) {
-      if (distance > DRIVE_MODE_CONFIG.alertDistance || alerted.current.has(item.id)) continue;
-
       const bearing = calculateBearing(location, item.location);
       if (heading !== null && angleBetween(heading, bearing) > AHEAD_CONE_DEG) continue;
-
-      alerted.current.add(item.id);
-      const side = heading === null ? 'center' : calculateSide(heading, bearing);
-      const voice = speechService.generateAlert({
-        distance,
-        side,
+      candidates.push({
+        id: item.id,
         type: item.type,
+        distance,
+        side: heading === null ? 'unknown' : calculateSide(heading, bearing),
+        confirmations: item.confirmations,
       });
-      speechService.speak(voice).catch(() => undefined);
-      alert = { ...voice, reportId: item.id, at: Date.now() };
-      break; // one announcement per fix keeps speech intelligible
     }
 
+    const now = Date.now();
+    const p = plan(planner.current, {
+      now,
+      pos: location,
+      speedKmh,
+      lang: speechService.getLanguage(),
+      raining: false, // rain (Open-Meteo) is optional P2 and not built
+      candidates,
+      seenRides: (id) => earlierRides.current[id]?.count ?? 0,
+      hour: new Date(now).getHours(),
+    });
+
+    if (!p) {
+      const until = planner.current.cooldownUntil;
+      // REPLAN when the cooldown ends, with the newest fix.
+      if (candidates.length && until > now && Number.isFinite(until)) replanIn(until - now);
+      return;
+    }
+
+    markSpoken(planner.current, p, now, location);
+    for (const id of p.ids) {
+      if (bumpedThisRide.current.has(id)) continue;
+      bumpedThisRide.current.add(id);
+      bumpSeen(id, now);
+    }
+
+    const n = p.nearest;
     setState((prev) => ({
       ...prev,
-      location,
-      heading,
-      nearby,
-      lastAlert: alert ?? prev.lastAlert,
-      alertsGiven: prev.alertsGiven + (alert ? 1 : 0),
+      lastAlert: { distance: n.distance, side: n.side, type: n.type, text: p.text, reportId: n.id, at: now },
+      alertsGiven: prev.alertsGiven + 1,
     }));
-  }, []);
 
-  // Single GPS subscription for the lifetime of Drive Mode.
+    speechService
+      .say({
+        text: p.text,
+        textEn: p.textEn,
+        lang: p.lang,
+        rate: p.tone.rate,
+        pitch: p.tone.pitch,
+        volume: p.tone.volume,
+        gapMs: p.tone.gapMs,
+        chime: p.chime,
+      })
+      .catch(() => false)
+      .finally(() => {
+        onSpeechEnd(planner.current, Date.now());
+        replanIn(VOICE_CONFIG.cooldownMs);
+      });
+  };
+
+  // Single GPS subscription for the lifetime of Drive Mode, plus the GPS-lost timer.
   useEffect(() => {
+    let gpsTimer: ReturnType<typeof setTimeout> | undefined;
+
     const unsubscribe = locationService.subscribe(
       (fix) => {
         const location = { lat: fix.lat, lng: fix.lng };
-        lastFixRef.current = { location, heading: fix.heading };
+        const current: Fix = { location, heading: fix.heading, speedKmh: fix.speedKmh ?? 0 };
+        lastFixRef.current = current;
         setUserLocation(location);
-        setState((prev) => ({
-          ...prev,
-          speedKmh: fix.speedKmh ?? 0,
-          error: null,
-        }));
-        evaluate(location, fix.heading);
+        setState((prev) => ({ ...prev, speedKmh: current.speedKmh, error: null }));
+
+        clearTimeout(gpsTimer);
+        gpsTimer = setTimeout(() => {
+          gpsLost.current = true;
+          void speechService.saySystem('gpsLost');
+        }, VOICE_CONFIG.gpsLostMs);
+
+        if (gpsLost.current) {
+          gpsLost.current = false;
+          void speechService.saySystem('gpsBack');
+        }
+        evaluateRef.current(current);
       },
       (error) => setState((prev) => ({ ...prev, error: error.message }))
     );
 
-    return unsubscribe;
-  }, [setUserLocation, evaluate]);
+    return () => {
+      unsubscribe();
+      clearTimeout(gpsTimer);
+    };
+  }, [setUserLocation]);
 
   // Report data changed (e.g. background refresh): re-check against the last fix.
   useEffect(() => {
-    if (lastFixRef.current) evaluate(lastFixRef.current.location, lastFixRef.current.heading);
-  }, [reportsVersion, evaluate]);
+    if (lastFixRef.current) evaluateRef.current(lastFixRef.current);
+  }, [reportsVersion]);
 
-  // Stop any in-progress announcement when leaving Drive Mode.
-  useEffect(() => () => speechService.stop(), []);
+  // Leaving Drive Mode: stop speech and any pending re-plan.
+  useEffect(
+    () => () => {
+      alive.current = false;
+      clearTimeout(replanTimer.current);
+      speechService.stop();
+    },
+    []
+  );
 
   return state;
 }
