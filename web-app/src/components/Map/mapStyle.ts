@@ -5,6 +5,7 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { MAP_CONFIG } from '../../utils/constants';
 import { hazardLayers, hazardSources } from './hazardLayers';
+import { roadLayers, roadSource } from './roadLayers';
 
 export type MapTheme = 'day' | 'night';
 
@@ -15,7 +16,7 @@ export async function loadStyle(theme: MapTheme): Promise<StyleSpecification> {
     const res = await fetch(MAP_CONFIG.styleUrls[theme], { signal: controller.signal });
     if (!res.ok) throw new Error(`Map style ${res.status}`);
     const base = (await res.json()) as StyleSpecification;
-    return withNazarLayers(cleanStyle(base));
+    return withNazarLayers(cleanStyle(base), theme);
   } finally {
     clearTimeout(timer);
   }
@@ -34,10 +35,19 @@ function cleanStyle(style: StyleSpecification): StyleSpecification {
   };
 }
 
-function withNazarLayers(style: StyleSpecification): StyleSpecification {
+/**
+ * Road rating lines go under the road labels (first 'transportation_name' layer, else the
+ * first symbol layer) so street names stay readable. Hazard layers stay on top.
+ */
+export function withNazarLayers(style: StyleSpecification, theme: MapTheme): StyleSpecification {
+  const layers = [...style.layers];
+  let at = layers.findIndex((l) => 'source-layer' in l && l['source-layer'] === 'transportation_name');
+  if (at === -1) at = layers.findIndex((l) => l.type === 'symbol');
+  if (at === -1) at = layers.length;
+  layers.splice(at, 0, ...roadLayers(theme));
   return {
     ...style,
-    sources: { ...style.sources, ...hazardSources() },
-    layers: [...style.layers, ...hazardLayers()],
+    sources: { ...style.sources, ...hazardSources(), ...roadSource() },
+    layers: [...layers, ...hazardLayers()],
   };
 }
