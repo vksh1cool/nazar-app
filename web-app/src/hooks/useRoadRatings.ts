@@ -10,6 +10,7 @@ import type { Feature, FeatureCollection, LineString } from 'geojson';
 import type { Report } from '../types';
 import { useMapStore } from '../store/mapStore';
 import { useRoadRatingStore } from '../store/roadRatingStore';
+import { usePerfStore } from '../store/perfStore';
 import { DATA_SOURCE, DEBUG, ROAD_CONFIG as C } from '../utils/constants';
 import { planSeedMoves } from '../lib/roads/demoSeeds';
 import {
@@ -35,12 +36,6 @@ import { ROAD_LAYER_IDS, ROAD_SOURCE } from '../components/Map/roadLayers';
 
 const BASE_SOURCE = 'openmaptiles';
 
-export function isLowEndDevice(): boolean {
-  if (typeof navigator === 'undefined') return false;
-  const nav = navigator as Navigator & { deviceMemory?: number };
-  return (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 2;
-}
-
 type Props = { k: string; b: Band; sel: 0 | 1 };
 type RoadFeature = Feature<LineString, Props>;
 
@@ -54,6 +49,7 @@ interface RateEntry {
 
 const inBbox = (bb: Bbox, lng: number, lat: number) =>
   lng >= bb[0] && lng <= bb[2] && lat >= bb[1] && lat <= bb[3];
+const bboxesOverlap = (a: Bbox, b: Bbox) => a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 
 /** MapLibre road features -> pieces, keeping only lines with a report within ~20 m (null = all). */
 function toPieces(feats: GeoJSONFeature[], reports: Report[] | null): RoadPiece[] {
@@ -113,7 +109,6 @@ export function useRoadRatings(
   const reportsVersion = useRef(0);
   const optsRef = useRef(opts);
   optsRef.current = opts;
-  const lowEnd = useRef(isLowEndDevice());
   /** Demo seeds already checked against the roads this session. */
   const seedsDone = useRef(new Set<string>());
 
@@ -203,8 +198,13 @@ export function useRoadRatings(
       while (cache.size > C.maxCachedSegments) cache.delete(cache.keys().next().value as string);
     }
 
-    const segs = [...segCache.current.values()];
-    const evidence = matchReports(inView, segs, now);
+    // Rate every cached road that touches the view, with all of its reports: a segment is at
+    // most chunkM long, so its reports sit within chunkM + matchRadiusM of the view. Without
+    // this a road's score would change as the camera pans past its far end.
+    const segs = [...segCache.current.values()].filter((s) => bboxesOverlap(s.bbox, view));
+    const near = growBbox(view, C.chunkM + C.matchRadiusM);
+    const matchable = all.filter((r) => r.type !== 'jam' && inBbox(near, r.location.lng, r.location.lat));
+    const evidence = matchReports(matchable, segs, now);
     const byKey = new Map(segs.map((s) => [s.key, s]));
     const next: RatedSegment[] = [];
     let names: NameLine[] | null = null;
@@ -260,7 +260,7 @@ export function useRoadRatings(
     if (timer.current !== undefined) return;
     const every = optsRef.current.drive
       ? C.driveComputeEveryMs
-      : lowEnd.current
+      : usePerfStore.getState().lite // one answer with Lite mode (user toggle, Save-Data, device)
         ? C.computeEveryMsLowEnd
         : C.computeEveryMs;
     const wait = Math.max(0, lastRun.current + every - Date.now());

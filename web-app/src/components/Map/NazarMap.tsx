@@ -217,6 +217,20 @@ export default function NazarMap({
   const liveRated = useRoadRatingStore((s) =>
     roadCard?.key ? s.rated.find((r) => r.key === roadCard.key) : undefined
   );
+  // A rated road that drops out of the rated list (panned away, reports aged out) closes its
+  // card, so the card never shows a stale rating without its outline.
+  const hadLive = useRef(false);
+  useEffect(() => {
+    // Runs before the check below, so a newly selected road starts fresh.
+    hadLive.current = false;
+  }, [roadCard?.key]);
+  useEffect(() => {
+    if (liveRated) hadLive.current = true;
+    else if (hadLive.current) {
+      hadLive.current = false;
+      setRoadCard((c) => (c?.key ? null : c));
+    }
+  }, [liveRated]);
   const roads = useRoadRatings(mapRef, {
     enabled: roadsOn,
     drive,
@@ -602,7 +616,7 @@ export default function NazarMap({
               theme={theme}
               lang={lang}
               onClose={() => setRoadCard(null)}
-              className={box.desktop ? 'bottom-4 left-[396px] w-[360px]' : 'bottom-[168px] left-4 right-4'}
+              className={box.desktop ? 'bottom-4 left-[396px] w-[360px]' : 'bottom-[calc(152px+max(1rem,env(safe-area-inset-bottom)))] left-4 right-4'}
             />
           ) : (
             roadsOn &&
@@ -610,7 +624,7 @@ export default function NazarMap({
               <RoadLegend
                 theme={theme}
                 lang={lang}
-                className={box.desktop ? 'bottom-4 left-[396px]' : 'bottom-[168px] left-3'}
+                className={box.desktop ? 'bottom-4 left-[396px]' : 'bottom-[calc(152px+max(1rem,env(safe-area-inset-bottom)))] left-3'}
               />
             )
           )}
