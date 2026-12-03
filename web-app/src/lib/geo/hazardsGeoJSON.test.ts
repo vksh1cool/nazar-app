@@ -44,4 +44,15 @@ describe('toHazardFeatures', () => {
     const fc = toHazardFeatures([report('a', 'garbage', 'unverified', { syncState: 'pending' })], 'all');
     expect(fc.features[0].properties.pending).toBe(1);
   });
+
+  it('marks the selected and the alerting hazard', () => {
+    const fc = toHazardFeatures([report('a', 'pothole', 'verified'), report('b', 'jam', 'verified')], 'all', {
+      selectedId: 'a',
+      alertingId: 'b',
+    });
+    expect(fc.features.map((f) => [f.properties.sel, f.properties.alert])).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+  });
 });
