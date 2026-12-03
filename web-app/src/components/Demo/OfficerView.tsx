@@ -5,6 +5,7 @@ import { useDemoStore } from '../../store/demoStore';
 import { useUserStore } from '../../store/userStore';
 import { formatTimestamp } from '../../utils/helpers';
 import { Button } from '../ui/Button';
+import { WorstRoads } from '../Officer/WorstRoads';
 
 export function OfficerView() {
   const alerts = useDemoStore((s) => s.alerts);
@@ -34,6 +35,8 @@ export function OfficerView() {
             Citizen mode
           </button>
         </div>
+
+        <WorstRoads />
 
         {alerts.length === 0 ? (
           <p className="mt-10 rounded-2xl bg-white/5 p-5 text-center text-slate-300">
