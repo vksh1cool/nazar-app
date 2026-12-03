@@ -337,11 +337,14 @@ interface JamData {
 ```
 
 > **As built (3 Dec 2026, written with Claude Code):** smaller than 8.2 so it reads on a phone.
-> Demo tools (tap the profile button) -> **Simulate traffic jam** puts 8 fake riders 350 m ahead
+> Profile -> Demo -> **Simulate traffic jam** puts 8 fake riders 350 m north of you
 > and brakes them. `detectJam()` (`web-app/src/lib/jam/detectJam.ts`) flags 5+ riders under
-> 10 km/h within 150 m, logs a verified jam report (so Drive Mode speaks the jam alert) and adds
-> an officer alert. **Open officer screen** lists alerts with an Acknowledge button. No route
-> link, severity or ETA yet. The UI labels all of it as simulated.
+> 10 km/h within 150 m, logs a verified jam report (it shows on the map) and adds an officer
+> alert. Repeat runs at the same spot reuse that demo jam report. Drive Mode speaks the jam only
+> like any other verified hazard: when it is ahead of a moving rider and 90-150 m away. The jam
+> demo itself does not trigger speech. Profile -> Mode -> **Traffic officer** (demo code 1120)
+> lists alerts with an "Open route" map link and an Acknowledge button. No severity or ETA. The UI
+> labels all of it as simulated.
 
 #### 8.3 Officer Alert
 ```typescript
