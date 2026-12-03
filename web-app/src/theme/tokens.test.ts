@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import css from '../index.css?raw';
+import { readFileSync } from 'node:fs';
 import { DARK, LIGHT } from './tokens';
+
+// vitest stubs CSS imports (even ?raw), so read the file itself.
+const css = readFileSync(new URL('../index.css', import.meta.url), 'utf8');
 
 const triplet = (hex: string) =>
   [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
