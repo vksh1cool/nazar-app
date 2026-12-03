@@ -74,14 +74,14 @@ export function OfficerView() {
                   href={`https://www.google.com/maps/dir/?api=1&destination=${a.location.lat},${a.location.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent"
+                  className="mt-2 -ml-2 inline-flex h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-accent hover:bg-subtle"
                 >
                   <ExternalLink size={14} aria-hidden />
                   Open route
                 </a>
                 {a.status === 'new' && (
                   <Button className="mt-4" fullWidth onClick={() => acknowledge(a.id)}>
-                    Acknowledge and send a unit
+                    Acknowledge
                   </Button>
                 )}
               </li>
