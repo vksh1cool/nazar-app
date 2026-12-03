@@ -111,7 +111,7 @@ export function DriveModeView() {
         </p>
         {!mapOk && (
           <p className="absolute inset-x-0 bottom-3 text-center text-xs text-ink-2">
-            Map unavailable. Voice alerts still work.
+            {'speechSynthesis' in window ? 'Map unavailable. Voice alerts still work.' : 'Map unavailable.'}
           </p>
         )}
       </div>

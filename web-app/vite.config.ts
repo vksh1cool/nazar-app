@@ -41,7 +41,7 @@ export default defineConfig({
           // cached. No prefetch or bulk download (their terms forbid it).
           {
             // Style JSON + TileJSON
-            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(styles|planet)(\/[^/]*)?$/i,
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(styles|planet|backup_planet)(\/[^/]*)?$/i,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'ofm-style',
@@ -51,7 +51,7 @@ export default defineConfig({
           },
           {
             // Versioned vector tiles, fonts and sprites (10-year cache-control upstream)
-            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/(planet\/.+\.pbf|fonts\/.+|sprites\/.+)$/i,
+            urlPattern: /^https:\/\/tiles\.openfreemap\.org\/((?:backup_)?planet\/.+\.pbf|fonts\/.+|sprites\/.+)$/i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'ofm-tiles',

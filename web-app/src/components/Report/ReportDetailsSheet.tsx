@@ -87,7 +87,7 @@ export function ReportDetailsSheet() {
         />
       )}
       {report.description && (
-        <p className="mb-4 text-sm leading-relaxed text-ink">{report.description}</p>
+        <p className="mb-4 break-words text-sm leading-relaxed text-ink">{report.description}</p>
       )}
 
       <dl className="divide-y divide-line rounded-xl bg-subtle px-4">

@@ -17,6 +17,8 @@ export function scoreVoice(v: SpeechSynthesisVoice, tag: 'en-IN' | 'hi-IN'): num
   if (/Enhanced|Premium/i.test(v.name)) s += 25; // Apple downloaded voices
   if (/Rishi|Veena|Lekha|Neerja|Prabhat|Swara|Madhur/i.test(v.name)) s += 15; // known Indian voices
   if (v.localService) s += 5; // no network lag
+  // Offline, a network voice (Google, Online) fails silently: prefer any local one.
+  if (!v.localService && typeof navigator !== 'undefined' && navigator.onLine === false) s -= 80;
   if (BAD.test(v.name)) s -= 100;
   return s;
 }
