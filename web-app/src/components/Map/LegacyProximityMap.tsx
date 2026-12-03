@@ -248,7 +248,7 @@ export function LegacyProximityMap({ notice }: { notice?: string }) {
       </div>
 
       <div
-        className="pointer-events-none absolute z-controls flex -translate-x-1/2 flex-col items-center gap-1.5"
+        className="pointer-events-none absolute z-controls flex w-max -translate-x-1/2 flex-col items-center gap-1.5"
         style={{ top: viewport.desktop ? 96 : 86, left: viewport.desktop ? originX : '50%' }}
       >
         {notice && ready && (
