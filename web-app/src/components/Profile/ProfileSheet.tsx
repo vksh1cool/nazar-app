@@ -40,7 +40,7 @@ function Segmented<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cx(
-            'h-9 flex-1 rounded-xl px-3 text-sm font-semibold transition-colors',
+            'h-11 flex-1 rounded-xl px-3 text-sm font-semibold transition-colors',
             value === o.value ? 'bg-surface text-ink ' : 'text-ink-2 hover:text-ink'
           )}
         >

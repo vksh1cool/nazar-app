@@ -239,7 +239,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
               />
               <label
                 htmlFor={fileInputId}
-                className="absolute bottom-3 right-3 inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-semibold text-ink shadow-overlay hover:bg-surface"
+                className="absolute bottom-3 right-3 inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-surface px-3 text-sm font-semibold text-ink shadow-overlay hover:bg-surface"
               >
                 <RotateCcw size={16} aria-hidden />
                 Retake

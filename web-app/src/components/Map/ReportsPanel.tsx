@@ -166,7 +166,7 @@ function FilterChips({ counts }: { counts: Record<ReportType | 'all', number> })
             aria-pressed={active}
             onClick={() => setFilter(value)}
             className={cx(
-              'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors',
+              'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors',
               active ? 'bg-accent text-white' : 'bg-subtle text-ink hover:bg-line'
             )}
           >

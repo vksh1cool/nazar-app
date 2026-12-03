@@ -90,7 +90,7 @@ export function TrustedContactsForm({
               <button
                 type="button"
                 onClick={() => removeTrustedContact(c.id)}
-                className="grid h-9 w-9 place-items-center rounded-xl text-ink-2 hover:bg-subtle hover:text-ink"
+                className="grid h-11 w-11 place-items-center rounded-xl text-ink-2 hover:bg-subtle hover:text-ink"
                 aria-label={`Remove ${c.name}`}
               >
                 <X size={16} aria-hidden />
@@ -128,7 +128,7 @@ export function TrustedContactsForm({
         <button
           type="button"
           onClick={() => setDrafts((d) => [...d, emptyDraft()])}
-          className="inline-flex h-9 items-center gap-1.5 text-sm font-semibold text-ink hover:text-ink"
+          className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-ink hover:text-ink"
         >
           <Plus size={16} aria-hidden />
           Add another

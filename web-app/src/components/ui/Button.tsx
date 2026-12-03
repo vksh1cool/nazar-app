@@ -22,8 +22,8 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm gap-1.5 rounded-xl',
-  md: 'h-11 px-4 text-sm gap-2 rounded-xl',
+  sm: 'h-11 px-3 text-sm gap-1.5 rounded-xl', // 44 px minimum touch target
+  md: 'h-12 px-4 text-sm gap-2 rounded-xl',
   lg: 'h-14 px-6 text-base gap-2.5 rounded-xl',
 };
 
