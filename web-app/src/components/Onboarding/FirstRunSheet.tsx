@@ -75,7 +75,7 @@ export function FirstRunSheet() {
 
   return (
     <Sheet
-      title="Who should we text in an emergency?"
+      title="Who gets your SOS text?"
       description="Optional. SOS gets a text with your location ready for them in your SMS app. You press send."
       onClose={setOnboarded}
     >

@@ -7,7 +7,8 @@ import { speechService } from '../services/speech.service';
 import { locationService } from '../services/location.service';
 import { bumpOutcome } from '../lib/demo/bump';
 
-/** A bump this close to a known pothole confirms it instead of adding a duplicate. */
+/** A bump this close to an open pothole confirms it instead of adding a duplicate. A fixed one
+ * does not count: the bump logs a new pothole there. */
 const BUMP_MATCH_RADIUS_M = 25;
 
 /**
@@ -27,7 +28,7 @@ export function useSimulateBump() {
       return;
     }
     const userId = user?.id ?? 'anonymous';
-    const known = getNearbyReports(fix, BUMP_MATCH_RADIUS_M, (r) => r.type === 'pothole')[0];
+    const known = getNearbyReports(fix, BUMP_MATCH_RADIUS_M, (r) => r.type === 'pothole' && r.status !== 'resolved')[0];
     if (known) {
       const outcome = bumpOutcome(known.item, userId);
       if (outcome === 'confirm') {
