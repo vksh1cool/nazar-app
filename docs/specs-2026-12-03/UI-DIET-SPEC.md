@@ -687,4 +687,28 @@ only in `SOSOverlay.tsx`, and should be zero after section 5.
 
 | Date | Commit | Initial JS KB | Mobile Perf / LCP / TBT / CLS / A11y | Desktop Perf / LCP | Drive long tasks (normal / Lite) |
 |---|---|---|---|---|---|
-| | | | | | |
+| 3 Dec 2026 | b06bcd6 (before) | 92.5 at 3bd564e, before lazy screens; audit start had 85 + Inter | not measured | not measured | not measured |
+| 3 Dec 2026 | f8b8577 | **80.2** (CSS 5.4, map 314.4) | Perf score not measured / LCP **2.44 s** / TBT not measured / CLS **0.00** / A11y **100**, Best practices **100** | Perf not measured / A11y 100, BP 100 | not measured |
+
+How measured: `npm run size` (exit 0). No Lighthouse CLI on this Mac and no global installs allowed, so the
+chrome-devtools MCP `lighthouse_audit` was used; it reports Accessibility, Best practices and SEO but
+excludes Performance. LCP and CLS come from a PerformanceObserver on the served build (`vite preview`)
+at 390 x 844, 4x CPU, Slow 4G, one run (not a median of 3). Web-font requests: 0. Touch-target script
+at 390 px returned `[]`. Sheets at 1280 x 800: 448 px wide, centred; side panel 352 px; no horizontal
+scroll at 390 or 1280. Service-worker precache: 1523 KiB to 495 KiB (MapLibre excluded).
+
+Section 1 audit re-run (`python3 scripts/ui-audit.py`) on current code:
+
+| What | Before (b06bcd6) | After (f8b8577) |
+|---|---|---|
+| Tailwind colour classes | 95 unique, 377 uses | 11 unique, 36 uses |
+| Hue families in classes | 8 (zinc, white, red, sky, amber, slate, emerald, violet) | 2 (white, black: text on red/blue fills, scrim) |
+| Glass fills | 7 variants, 17 uses | 0 |
+| Backdrop blur / gradients | 9 / 2 | 0 / 0 |
+| Shadows | 25 uses, 8 kinds | 13 uses, 1 kind (`shadow-overlay`) |
+| Animations | fade-in, toast-in, sheet-up, spin, ping, pulse, sos-ring | sheet-up (150 ms), spin |
+| Radii | 7 kinds | rounded-xl, rounded-full, rounded-t-xl (+1 bare `rounded`) |
+| Text sizes | 11 | 7 (12, 14, 16, 20, 48, 11 px attribution, 2 left-over `text-lg`) |
+| Font weights | 5 | 3 |
+| Lucide icons | 49 | 44 |
+| Web font | Inter, render-blocking | none |
