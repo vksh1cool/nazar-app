@@ -1,20 +1,32 @@
 // General helper functions
 
-import { v4 as uuidv4 } from 'uuid';
-import hash from 'hash.js';
 
-/**
- * Generate unique ID
- */
+const hex = (bytes: Uint8Array) => [...bytes].map((x) => x.toString(16).padStart(2, '0')).join('');
+
+/** Random v4 UUID. Platform crypto, no uuid package (UI-DIET-SPEC 7). */
 export function generateId(): string {
-  return uuidv4();
+  const c = globalThis.crypto;
+  if (typeof c.randomUUID === 'function') return c.randomUUID(); // missing on old browsers and plain http
+  const b = c.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = hex(b);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 /**
- * Calculate SHA-256 hash of data
+ * SHA-256 hex of data via crypto.subtle (no hash.js). crypto.subtle exists only in a secure
+ * context (https, localhost); on plain http (a phone on the LAN during a demo) it falls back
+ * to a 64-bit FNV-1a, which is enough for the photo de-duplication this is used for.
  */
-export function calculateHash(data: string | Uint8Array): string {
-  return hash.sha256().update(data).digest('hex');
+export async function calculateHash(data: string | Uint8Array): Promise<string> {
+  const bytes = typeof data === 'string' ? new TextEncoder().encode(data) : data;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array(bytes))));
+  }
+  let h = 0xcbf29ce484222325n;
+  for (const x of bytes) h = BigInt.asUintN(64, (h ^ BigInt(x)) * 0x100000001b3n);
+  return h.toString(16).padStart(16, '0');
 }
 
 export interface CompressOptions {

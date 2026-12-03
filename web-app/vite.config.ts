@@ -78,7 +78,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
-          'state-vendor': ['zustand', 'uuid', 'hash.js']
+          'state-vendor': ['zustand']
         }
       }
     }

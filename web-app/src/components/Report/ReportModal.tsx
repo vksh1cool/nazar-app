@@ -91,7 +91,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
           : { maxDimension: REPORT_CONFIG.maxImageDimension, maxBytes: REPORT_CONFIG.maxImageSize }
       );
       const dataUrl = await blobToDataUrl(blob);
-      setPhoto({ dataUrl, hash: calculateHash(dataUrl) });
+      setPhoto({ dataUrl, hash: await calculateHash(dataUrl) });
     } catch (error) {
       toast.error('Could not use that photo', error instanceof Error ? error.message : undefined);
     } finally {
