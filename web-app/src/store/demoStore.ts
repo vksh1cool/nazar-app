@@ -173,7 +173,7 @@ export const useDemoStore = create<DemoState>((set, get) => ({
         set({ alerts: [alert, ...get().alerts] });
         toast.warning(
           'Traffic jam detected',
-          `${jam.riders} riders crawling. The traffic officer was alerted.`
+          `${jam.riders} riders crawling. It shows on the officer demo screen.`
         );
       }
 

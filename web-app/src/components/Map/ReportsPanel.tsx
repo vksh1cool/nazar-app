@@ -135,9 +135,7 @@ export function ReportsPanel({ variant, className }: ReportsPanelProps) {
             )}
           </div>
           {!isDock && (
-            <p className="border-t border-zinc-100 px-4 py-2.5 text-[11px] text-zinc-400">
-              Built with Kiro AI · Powered by AWS
-            </p>
+            <p className="border-t border-zinc-100 px-4 py-2.5 text-[11px] text-zinc-400">Built with Kiro</p>
           )}
         </>
       )}

@@ -2,7 +2,7 @@
 // Replaces the old "Demo tools" menu behind the avatar.
 
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { Car, Navigation, RotateCcw } from 'lucide-react';
+import { Activity, Car, Navigation, RotateCcw } from 'lucide-react';
 import { useDemoStore } from '../../store/demoStore';
 import { useMapStore } from '../../store/mapStore';
 import { useUserStore } from '../../store/userStore';
@@ -12,6 +12,7 @@ import { cx } from '../../utils/cx';
 import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
 import { TrustedContactsForm } from './TrustedContactsForm';
+import { useSimulateBump } from '../../hooks/useSimulateBump';
 
 /** localStorage namespaces holding demo data (see lib/cache/persistentCache.ts). */
 const DEMO_DATA_PREFIXES = ['nazar:mock-server:', 'nazar:outbox:', 'nazar:reports:'];
@@ -83,6 +84,7 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState(false);
   const userId = user?.id ?? 'anonymous';
+  const simulateBump = useSimulateBump();
 
   const chooseMode = (mode: 'citizen' | 'officer') => {
     if (mode === 'citizen') {
@@ -206,6 +208,18 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
             disabled={jamRunning}
           >
             {jamRunning ? 'Simulation running...' : 'Simulate traffic jam'}
+          </Button>
+          <Button
+            size="lg"
+            variant="secondary"
+            fullWidth
+            icon={Activity}
+            onClick={() => {
+              simulateBump();
+              onClose();
+            }}
+          >
+            Simulate a bump here
           </Button>
           <Button size="lg" variant="ghost" fullWidth icon={RotateCcw} onClick={resetDemoData}>
             Reset demo data

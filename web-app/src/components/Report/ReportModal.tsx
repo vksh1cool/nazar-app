@@ -336,7 +336,7 @@ export function ReportModal({ onClose }: ReportModalProps) {
 
           <p className="flex items-center gap-2 text-sm text-zinc-600">
             <Award size={16} className="text-amber-600" aria-hidden />
-            You'll earn {POINTS.reportSubmitted} points, plus {POINTS.reportVerified} more when it's verified.
+            You'll earn {POINTS.reportSubmitted} points.
           </p>
         </div>
       )}

@@ -23,6 +23,8 @@ export interface DriveAlertsState {
   location: Coordinates | null;
   speedKmh: number;
   heading: number | null;
+  /** GPS accuracy of the latest fix in metres, null before the first fix. */
+  accuracy: number | null;
   nearby: SpatialHit<Report>[];
   lastAlert: (VoiceAlert & { reportId: string; at: number }) | null;
   alertsGiven: number;
@@ -49,6 +51,7 @@ export function useDriveAlerts(): DriveAlertsState {
     location: null,
     speedKmh: 0,
     heading: null,
+    accuracy: null,
     nearby: [],
     lastAlert: null,
     alertsGiven: 0,
@@ -165,7 +168,7 @@ export function useDriveAlerts(): DriveAlertsState {
         const current: Fix = { location, heading: fix.heading, speedKmh: fix.speedKmh ?? 0 };
         lastFixRef.current = current;
         setUserLocation(location);
-        setState((prev) => ({ ...prev, speedKmh: current.speedKmh, error: null }));
+        setState((prev) => ({ ...prev, speedKmh: current.speedKmh, accuracy: fix.accuracy, error: null }));
 
         clearTimeout(gpsTimer);
         gpsTimer = setTimeout(() => {

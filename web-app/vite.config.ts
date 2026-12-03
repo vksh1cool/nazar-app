@@ -62,29 +62,6 @@ export default defineConfig({
               expiration: { maxEntries: 600, maxAgeSeconds: 60 * 60 * 24 * 7 },
               cacheableResponse: { statuses: [0, 200] }
             }
-          },
-          {
-            urlPattern: /^https:\/\/.*\.s3\.amazonaws\.com\/.*/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'report-images-cache',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 * 2 // 2 days
-              }
-            }
-          },
-          {
-            urlPattern: /^https:\/\/.*\.amplifyapp\.com\/api\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              networkTimeoutSeconds: 10,
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 5 // 5 minutes
-              }
-            }
           }
         ]
       }

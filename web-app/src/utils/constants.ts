@@ -46,14 +46,6 @@ export const REPORT_CONFIG = {
   autoResolveAfterDays: 90,
 };
 
-export const DRIVE_MODE_CONFIG = {
-  activationSpeed: 15, // km/h
-  activationDuration: 10, // seconds
-  alertDistance: 100, // meters
-  alertRepeatDistance: 50, // meters
-  voiceVolume: 1.0,
-};
-
 export const SOS_CONFIG = {
   countdownSeconds: 5,
   sirenDuration: 60, // seconds

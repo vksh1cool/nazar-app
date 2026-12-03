@@ -1,14 +1,10 @@
 // Drive Mode: glanceable, high-contrast UI for riders with a mounted phone.
 
 import { Suspense, useEffect, useState } from 'react';
-import { Activity, Bell, CircleCheck, Navigation, Satellite, TriangleAlert } from 'lucide-react';
+import { Bell, CircleCheck, Navigation, Satellite } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
-import { getNearbyReports, useMapStore } from '../../store/mapStore';
-import { useUserStore } from '../../store/userStore';
-import { toast } from '../../store/toastStore';
 import { useDemoStore } from '../../store/demoStore';
 import { speechService } from '../../services/speech.service';
-import { locationService } from '../../services/location.service';
 import { formatDistance } from '../../utils/geo';
 import { cx } from '../../utils/cx';
 import { REPORT_TYPE_META } from '../Report/reportTypes';
@@ -16,7 +12,6 @@ import { CategoryIcon } from '../Report/CategoryIcon';
 import { hasWebGL, LazyNazarMap } from '../Map/mapSupport';
 import { MapErrorBoundary } from '../Map/MapErrorBoundary';
 
-const SPEED_WARNING_KMH = 60;
 const ALERT_VISIBLE_MS = 8000;
 const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const SIDE_LABEL = {
@@ -25,52 +20,9 @@ const SIDE_LABEL = {
   center: 'in the middle',
   unknown: '',
 } as const;
-/** A bump this close to a known pothole confirms it instead of adding a duplicate. */
-const BUMP_MATCH_RADIUS_M = 25;
-
-/**
- * Demo stand-in for accelerometer pothole detection: treats a button press as
- * a hard jolt at the current GPS fix and logs (or confirms) a pothole there.
- */
-function useSimulateBump() {
-  const addReport = useMapStore((s) => s.addReport);
-  const verifyReport = useMapStore((s) => s.verifyReport);
-  const user = useUserStore((s) => s.user);
-
-  return () => {
-    const fix = locationService.getLastFix();
-    if (!fix) {
-      toast.warning('No GPS fix yet', 'Wait for GPS, then try again.');
-      void speechService.saySystem('bumpNoGps');
-      return;
-    }
-    const userId = user?.id ?? 'anonymous';
-    const known = getNearbyReports(fix, BUMP_MATCH_RADIUS_M, (r) => r.type === 'pothole')[0];
-    if (known) {
-      if (!known.item.confirmedBy.includes(userId)) verifyReport(known.item.id, userId);
-      toast.success('Bump matched a known pothole', 'Counted as a confirmation.');
-      void speechService.saySystem('bumpMatched');
-    } else {
-      addReport({
-        type: 'pothole',
-        location: { lat: fix.lat, lng: fix.lng, accuracy: fix.accuracy },
-        imageUrl: '',
-        imageHash: '',
-        description: 'Logged by Drive Mode from a bump (simulated for the demo).',
-        status: 'unverified',
-        reportedBy: userId,
-      });
-      toast.success('Bump detected', 'Logged a pothole here. Others confirm it before it alerts riders.');
-      void speechService.saySystem('bumpLogged');
-    }
-  };
-}
-
 export function DriveModeView() {
-  const { speedKmh, heading, nearby, lastAlert, alertsGiven, error } = useDriveAlerts();
+  const { speedKmh, heading, accuracy, nearby, lastAlert, alertsGiven, error } = useDriveAlerts();
   const [showAlert, setShowAlert] = useState(false);
-  const accuracy = locationService.getLastFix()?.accuracy;
-  const simulateBump = useSimulateBump();
   // Drive Mode keeps working without the street map (voice is the main channel).
   const [mapOk, setMapOk] = useState(hasWebGL);
 
@@ -87,7 +39,6 @@ export function DriveModeView() {
     return () => clearTimeout(timer);
   }, [lastAlert]);
 
-  const speeding = speedKmh > SPEED_WARNING_KMH;
   const alertMeta = lastAlert ? REPORT_TYPE_META[lastAlert.type] : null;
   const AlertIcon = alertMeta?.icon;
 
@@ -103,7 +54,7 @@ export function DriveModeView() {
           role="status"
         >
           <Satellite size={16} aria-hidden />
-          {error ? error : accuracy !== undefined ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
+          {error ? error : accuracy !== null ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
         </span>
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium text-zinc-200">
           <Bell size={16} aria-hidden />
@@ -111,7 +62,7 @@ export function DriveModeView() {
         </span>
       </div>
 
-      {/* Road map with speed, heading and slow-down on top */}
+      {/* Road map with speed and heading on top */}
       <div className="relative my-3 min-h-[200px] flex-1 overflow-hidden rounded-3xl bg-zinc-900 ring-1 ring-white/10">
         {mapOk && (
           <MapErrorBoundary onError={() => setMapOk(false)}>
@@ -128,17 +79,9 @@ export function DriveModeView() {
         )}
         <div className="pointer-events-none absolute left-3 top-3 z-controls flex flex-col items-start gap-2">
           <div className="rounded-2xl bg-zinc-950/75 px-3 py-1.5 backdrop-blur" aria-live="off">
-            <span className={cx('text-5xl font-bold leading-none tabular', speeding && 'text-amber-400')}>
-              {Math.round(speedKmh)}
-            </span>
+            <span className="text-5xl font-bold leading-none tabular">{Math.round(speedKmh)}</span>
             <span className="ml-1 text-sm font-medium text-zinc-400">km/h</span>
           </div>
-          {speeding && (
-            <p className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-3 py-1.5 text-sm font-bold text-zinc-950">
-              <TriangleAlert size={16} aria-hidden />
-              Slow down
-            </p>
-          )}
         </div>
         <p className="pointer-events-none absolute right-3 top-3 z-controls inline-flex items-center gap-1.5 rounded-full bg-zinc-950/75 px-3 py-1.5 text-xs font-medium text-zinc-300 backdrop-blur">
           <Navigation
@@ -208,16 +151,6 @@ export function DriveModeView() {
           Mount your phone before riding. Alerts are spoken, so there is no need to look at the screen.
         </p>
       </section>
-
-      <button
-        type="button"
-        onClick={simulateBump}
-        className="mt-3 inline-flex h-11 shrink-0 items-center gap-2 self-start rounded-full bg-white/10 px-4 text-sm font-semibold text-zinc-200 ring-1 ring-white/15 hover:bg-white/15"
-      >
-        <Activity size={16} aria-hidden />
-        Simulate bump
-        <span className="text-xs font-medium text-zinc-500">demo</span>
-      </button>
     </div>
   );
 }
