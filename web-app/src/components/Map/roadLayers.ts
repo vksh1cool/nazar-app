@@ -3,11 +3,7 @@
 // ROAD_CONFIG.bandColors (the only colours this feature adds). Width also grows with
 // badness, so bands differ in greyscale. Selection is a GeoJSON property (sel), like hazards.
 
-import type {
-  ExpressionSpecification,
-  GeoJSONSourceSpecification,
-  LayerSpecification,
-} from 'maplibre-gl';
+import type { ExpressionSpecification, GeoJSONSourceSpecification, LayerSpecification } from 'maplibre-gl';
 import { ROAD_CONFIG } from '../../utils/constants';
 import { DARK, LIGHT } from '../../theme/tokens';
 import type { MapTheme } from './mapStyle';

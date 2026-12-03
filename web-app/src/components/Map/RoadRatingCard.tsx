@@ -71,7 +71,9 @@ export function RoadRatingCard({
             )}
             <span>
               {word}
-              {r?.score != null && <span className={cx('font-normal tabular', muted)}> · {r.score} / 100</span>}
+              {r?.score != null && (
+                <span className={cx('font-normal tabular', muted)}> · {r.score} / 100</span>
+              )}
             </span>
           </p>
           {r && r.score !== null ? (

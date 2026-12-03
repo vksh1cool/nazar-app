@@ -13,6 +13,8 @@ import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
 import { TrustedContactsForm } from './TrustedContactsForm';
 import { useSimulateBump } from '../../hooks/useSimulateBump';
+import { usePerfStore } from '../../store/perfStore';
+import type { LitePref } from '../../lib/perf/lite';
 
 /** localStorage namespaces holding demo data (see lib/cache/persistentCache.ts). */
 const DEMO_DATA_PREFIXES = ['nazar:mock-server:', 'nazar:outbox:', 'nazar:reports:'];
@@ -73,6 +75,9 @@ function resetDemoData() {
 export function ProfileSheet({ onClose }: { onClose: () => void }) {
   const user = useUserStore((s) => s.user);
   const setRole = useUserStore((s) => s.setRole);
+  const litePref = usePerfStore((s) => s.pref);
+  const lowEnd = usePerfStore((s) => s.lowEnd);
+  const setLitePref = usePerfStore((s) => s.setPref);
   const voiceLanguage = useUserStore((s) => s.prefs.voiceLanguage);
   const setVoiceLanguage = useUserStore((s) => s.setVoiceLanguage);
   const riding = useDemoStore((s) => s.riding);
@@ -186,6 +191,22 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
             SOS prepares a text with your location for them. You press send in your SMS app.
           </p>
           <TrustedContactsForm />
+        </Row>
+
+        <Row title="Lite mode">
+          <Segmented<LitePref>
+            label="Lite mode"
+            value={litePref}
+            options={[
+              { value: 'auto', label: 'Auto' },
+              { value: 'on', label: 'On' },
+              { value: 'off', label: 'Off' },
+            ]}
+            onChange={setLitePref}
+          />
+          <p className="text-xs text-ink-2">
+            Flat map, no motion, fewer labels, smaller photos. Auto is {lowEnd ? 'on' : 'off'} for this device.
+          </p>
         </Row>
 
         <Row title="Civic points">

@@ -5,6 +5,7 @@
 import type { StyleSpecification } from 'maplibre-gl';
 import { MAP_CONFIG } from '../../utils/constants';
 import { hazardLayers, hazardSources } from './hazardLayers';
+import { isLite } from '../../store/perfStore';
 import { roadLayers, roadSource } from './roadLayers';
 
 export type MapTheme = 'day' | 'night';
@@ -16,17 +17,21 @@ export async function loadStyle(theme: MapTheme): Promise<StyleSpecification> {
     const res = await fetch(MAP_CONFIG.styleUrls[theme], { signal: controller.signal });
     if (!res.ok) throw new Error(`Map style ${res.status}`);
     const base = (await res.json()) as StyleSpecification;
-    return withNazarLayers(cleanStyle(base), theme);
+    return withNazarLayers(cleanStyle(base, { lite: isLite() }), theme);
   } finally {
     clearTimeout(timer);
   }
 }
 
-function cleanStyle(style: StyleSpecification): StyleSpecification {
+/** Lite drops label layers old phones struggle with: POIs, house numbers, shields, arrows. */
+const LITE_DROP = /^(poi|housenumber|building|aeroway)|shield|oneway/;
+
+export function cleanStyle(style: StyleSpecification, opts: { lite?: boolean } = {}): StyleSpecification {
   return {
     ...style,
     layers: style.layers.filter(
       (l) =>
+        !(opts.lite && (l.type === 'fill-extrusion' || (l.type === 'symbol' && LITE_DROP.test(l.id)))) &&
         // Heavy on mid-range phones; flat building outlines stay.
         l.id !== 'building-3d' &&
         // India map-policy caution: no country or state borders (owner to confirm).
@@ -48,6 +53,6 @@ export function withNazarLayers(style: StyleSpecification, theme: MapTheme): Sty
   return {
     ...style,
     sources: { ...style.sources, ...hazardSources(), ...roadSource() },
-    layers: [...layers, ...hazardLayers()],
+    layers: [...layers, ...hazardLayers({ lite: isLite() })],
   };
 }

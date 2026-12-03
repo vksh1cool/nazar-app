@@ -34,7 +34,10 @@ export const hazardSources = (): Record<string, GeoJSONSourceSpecification> => (
   riders: { type: 'geojson', data: EMPTY },
 });
 
-export const hazardLayers = (): LayerSpecification[] => [
+export const hazardLayers = ({ lite = false }: { lite?: boolean } = {}): LayerSpecification[] =>
+  allLayers().filter((l) => !(lite && l.id === 'hz-alerting')); // Lite: no halo
+
+const allLayers = (): LayerSpecification[] => [
   {
     id: 'riders-dot',
     type: 'circle',

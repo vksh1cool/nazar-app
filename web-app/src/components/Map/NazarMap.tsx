@@ -43,6 +43,7 @@ import { registerGlyphs } from './glyphs';
 import { MapAttribution } from './MapAttribution';
 import { ROAD_HIT_LAYER, ROAD_SOURCE } from './roadLayers';
 import { RoadLegend } from './RoadLegend';
+import { isLite, usePerfStore } from '../../store/perfStore';
 import { RoadRatingCard, type RoadCardData } from './RoadRatingCard';
 
 export interface NazarMapProps {
@@ -119,6 +120,7 @@ export default function NazarMap({
   const tileErrors = useRef<number[]>([]);
   const online = useOnlineStatus();
   const { theme, pref, cycle } = useMapTheme();
+  const lite = usePerfStore((s) => s.lite);
 
   const center = useMapStore((s) => s.center);
   const viewRadius = useMapStore((s) => s.viewRadius);
@@ -288,7 +290,7 @@ export default function NazarMap({
     const cam = map.getCenter();
     const off = calculateDistance({ lat: cam.lat, lng: cam.lng }, center);
     if (off < viewRadius * 0.01 && Math.abs(map.getZoom() - zoom) < 0.015) return;
-    map.easeTo({ center: [center.lng, center.lat], zoom, padding, duration: 350 });
+    map.easeTo({ center: [center.lng, center.lat], zoom, padding, duration: isLite() ? 0 : 350 });
     // padding is derived from box; listing box keeps the deps honest.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [center, viewRadius, usablePx, drive, box, ready]);
@@ -349,7 +351,7 @@ export default function NazarMap({
         const coords = (f.geometry as Point).coordinates as [number, number];
         void source
           .getClusterExpansionZoom(f.properties.cluster_id as number)
-          .then((zoom) => map.easeTo({ center: coords, zoom: zoom + 0.5, padding }));
+          .then((zoom) => map.easeTo({ center: coords, zoom: zoom + 0.5, padding, duration: isLite() ? 0 : 500 }));
         return;
       }
       const report = useMapStore.getState().reports.find((r) => r.id === f.properties.id);
@@ -403,7 +405,7 @@ export default function NazarMap({
     const map = mapRef.current?.getMap();
     if (drive || !map || !selected) return;
     const { lat, lng } = selected.location;
-    if (!map.getBounds().contains([lng, lat])) map.easeTo({ center: [lng, lat], duration: 400, padding });
+    if (!map.getBounds().contains([lng, lat])) map.easeTo({ center: [lng, lat], duration: isLite() ? 0 : 400, padding });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.id, drive]);
 
@@ -446,7 +448,7 @@ export default function NazarMap({
         longitude: at.lng,
         latitude: at.lat,
         zoom: driveZoom(speedKmh, MAP_CONFIG.drive),
-        pitch: MAP_CONFIG.drive.pitch,
+        pitch: lite ? 0 : MAP_CONFIG.drive.pitch,
       };
     }
     const at = !isDefaultCenter(st.center) ? st.center : fix;
@@ -485,12 +487,14 @@ export default function NazarMap({
           initialViewState={initialViewState}
           minZoom={MAP_CONFIG.minZoom - (isDefaultCenter(center) ? 5 : 0)}
           maxZoom={MAP_CONFIG.maxZoom}
-          maxPitch={drive ? 60 : 0}
+          maxPitch={drive && !lite ? 60 : 0}
+          pixelRatio={lite ? 1 : Math.min(window.devicePixelRatio || 1, 2)}
+          maxTileCacheSize={lite ? 64 : null}
           dragRotate={drive}
           touchPitch={drive}
           attributionControl={false}
           canvasContextAttributes={{ antialias: false }}
-          fadeDuration={drive ? 0 : 300}
+          fadeDuration={lite || drive ? 0 : 300}
           interactiveLayerIds={drive ? undefined : roadsOn ? [...INTERACTIVE_LAYERS, ROAD_HIT_LAYER] : INTERACTIVE_LAYERS}
           onLoad={onLoad}
           onStyleData={onStyleData}

@@ -23,6 +23,7 @@ import { blobToDataUrl, calculateHash, compressImage } from '../../utils/helpers
 import { formatDistance } from '../../utils/geo';
 import { POINTS, REPORT_CONFIG } from '../../utils/constants';
 import { cx } from '../../utils/cx';
+import { isLite } from '../../store/perfStore';
 import { Sheet } from '../ui/Sheet';
 import { Button } from '../ui/Button';
 import { CategoryIcon } from './CategoryIcon';
@@ -82,10 +83,13 @@ export function ReportModal({ onClose }: ReportModalProps) {
     if (!file) return;
     setProcessingPhoto(true);
     try {
-      const blob = await compressImage(file, {
-        maxDimension: REPORT_CONFIG.maxImageDimension,
-        maxBytes: REPORT_CONFIG.maxImageSize,
-      });
+      // Lite: smaller photos for slow phones and data plans (UI-DIET-SPEC 6.2).
+      const blob = await compressImage(
+        file,
+        isLite()
+          ? { maxDimension: 960, maxBytes: 120 * 1024 }
+          : { maxDimension: REPORT_CONFIG.maxImageDimension, maxBytes: REPORT_CONFIG.maxImageSize }
+      );
       const dataUrl = await blobToDataUrl(blob);
       setPhoto({ dataUrl, hash: calculateHash(dataUrl) });
     } catch (error) {

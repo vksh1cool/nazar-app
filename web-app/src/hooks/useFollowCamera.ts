@@ -7,6 +7,7 @@ import type { MapRef } from 'react-map-gl/maplibre';
 import type { Coordinates } from '../types';
 import { MAP_CONFIG } from '../utils/constants';
 import { driveZoom, lerpAngle } from '../lib/geo/viewport';
+import { isLite } from '../store/perfStore';
 
 /** Below this a GPS heading is noise and would spin the map. */
 const MIN_HEADING_SPEED_KMH = 5;
@@ -49,12 +50,13 @@ export function useFollowCamera(mapRef: RefObject<MapRef>, input: FollowInput) {
     if (heading !== null && speedKmh >= MIN_HEADING_SPEED_KMH) {
       bearing.current = bearing.current === null ? heading : lerpAngle(bearing.current, heading, 0.35);
     }
+    const lite = isLite(); // Lite: flat and jump, no easing (UI-DIET-SPEC 6.2)
     map.easeTo({
       center: [location.lng, location.lat],
       bearing: bearing.current ?? map.getBearing(),
-      pitch: MAP_CONFIG.drive.pitch,
+      pitch: lite ? 0 : MAP_CONFIG.drive.pitch,
       zoom: driveZoom(speedKmh, MAP_CONFIG.drive),
-      duration: 900,
+      duration: lite ? 0 : 900,
       easing: (t) => t,
       essential: true,
       offset: [0, mapHeight * 0.2],
