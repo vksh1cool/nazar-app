@@ -4,7 +4,16 @@
 
 import type { Report } from '../../types';
 import { REPORT_CONFIG, ROAD_CONFIG as C } from '../../utils/constants';
-import { bboxOf, distM, growBbox, lineLengthM, nearestOnLine, pointAlong, type LngLat, type RoadPiece } from './roadQuality';
+import {
+  bboxOf,
+  distM,
+  growBbox,
+  lineLengthM,
+  nearestOnLine,
+  pointAlong,
+  type LngLat,
+  type RoadPiece,
+} from './roadQuality';
 
 export interface SeedMove {
   id: string;

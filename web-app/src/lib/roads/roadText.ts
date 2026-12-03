@@ -91,12 +91,15 @@ export function reasonText(r: Reason, lang: Lang): string {
   }
 }
 
-export const reasonsLine = (rs: Reason[], lang: Lang): string => rs.map((r) => reasonText(r, lang)).join(' · ');
+export const reasonsLine = (rs: Reason[], lang: Lang): string =>
+  rs.map((r) => reasonText(r, lang)).join(' · ');
 
 export function roadTitle(name: string | null, nameHi: string | null, tier: Tier, lang: Lang): string {
   const named = lang === 'hi' ? (nameHi ?? name) : (name ?? nameHi);
   if (named) return named;
-  return lang === 'hi' ? `बिना नाम की ${TIER_LABEL.hi[tier]}` : `Unnamed ${TIER_LABEL.en[tier].toLowerCase()}`;
+  return lang === 'hi'
+    ? `बिना नाम की ${TIER_LABEL.hi[tier]}`
+    : `Unnamed ${TIER_LABEL.en[tier].toLowerCase()}`;
 }
 
 const DAY = 86_400_000;
@@ -114,7 +117,9 @@ export function updatedText(lastAt: number, now: number, lang: Lang): string {
 }
 
 export const basedOnText = (n: number, lang: Lang): string =>
-  lang === 'hi' ? `${n} ${n === 1 ? 'रिपोर्ट' : 'रिपोर्टों'} पर आधारित` : `Based on ${n} ${n === 1 ? 'report' : 'reports'}`;
+  lang === 'hi'
+    ? `${n} ${n === 1 ? 'रिपोर्ट' : 'रिपोर्टों'} पर आधारित`
+    : `Based on ${n} ${n === 1 ? 'report' : 'reports'}`;
 
 /** Spoken distance for the road-ahead line. Hindi spells 1.5 km: TTS reads "1.5" badly. */
 export function aheadDistance(m: number, lang: Lang): string {
@@ -141,10 +146,7 @@ const AHEAD: Record<Lang, Record<3 | 4, [AheadFn, AheadFn]>> = {
     ],
   },
   hi: {
-    3: [
-      (n, d) => `आगे सड़क खराब है। अगले ${d} में ${n} गड्ढे हैं।`,
-      (n, d) => `आगे खराब सड़क है, ${d} में ${n} गड्ढे।`,
-    ],
+    3: [(n, d) => `आगे सड़क खराब है। अगले ${d} में ${n} गड्ढे हैं।`, (n, d) => `आगे खराब सड़क है, ${d} में ${n} गड्ढे।`],
     4: [
       (n, d) => `आगे सड़क बहुत खराब है। अगले ${d} में ${n} गड्ढे हैं। आराम से चलिए।`,
       (n, d) => `आगे सड़क बहुत खराब है, ${d} में ${n} गड्ढे। आराम से चलिए।`,

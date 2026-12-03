@@ -83,7 +83,13 @@ describe('SpeechService.say', () => {
 
   it('15. Hindi with no Hindi voice: English twin on an en-IN voice, one toast only', async () => {
     const t = setup([voice('Rishi', 'en-IN')]);
-    const hi = { ...CASE1, chime: false, lang: 'hi' as const, text: '80 मीटर आगे बाईं तरफ़ गड्ढा है। थोड़ा धीरे।', textEn: CASE1.text };
+    const hi = {
+      ...CASE1,
+      chime: false,
+      lang: 'hi' as const,
+      text: '80 मीटर आगे बाईं तरफ़ गड्ढा है। थोड़ा धीरे।',
+      textEn: CASE1.text,
+    };
     const a = t.service.say(hi);
     await flush();
     expect(t.spoken[0]).toMatchObject({ text: CASE1.text, lang: 'en-IN' });

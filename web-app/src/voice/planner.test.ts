@@ -18,7 +18,12 @@ import {
 const POS: Coordinates = { lat: 25.3176, lng: 82.9739 };
 const zero = () => 0;
 
-function c(id: string, distance: number, side: Candidate['side'] = 'left', extra: Partial<Candidate> = {}): Candidate {
+function c(
+  id: string,
+  distance: number,
+  side: Candidate['side'] = 'left',
+  extra: Partial<Candidate> = {}
+): Candidate {
   return { id, type: 'pothole', distance, side, confirmations: 2, ...extra };
 }
 
@@ -58,7 +63,9 @@ describe('voice planner: exact lines (8.1)', () => {
   });
 
   it('3. heading unknown leaves the side out', () => {
-    expect(plan(state, input([c('a', 60, 'unknown')]))!.text).toBe('Pothole in 60 metres. Ease off a little.');
+    expect(plan(state, input([c('a', 60, 'unknown')]))!.text).toBe(
+      'Pothole in 60 metres. Ease off a little.'
+    );
   });
 
   it('4. crawling at 10 km/h: no action phrase', () => {

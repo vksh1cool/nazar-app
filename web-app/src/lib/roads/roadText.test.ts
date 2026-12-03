@@ -34,11 +34,7 @@ describe('roadText', () => {
   it('3. reasonsLine joins with a middle dot and keeps order', () => {
     expect(
       reasonsLine(
-        [
-          { code: 'potholes', n: 2, lengthM: 400 },
-          { code: 'unpaved' },
-          { code: 'unverified', n: 1 },
-        ],
+        [{ code: 'potholes', n: 2, lengthM: 400 }, { code: 'unpaved' }, { code: 'unverified', n: 1 }],
         'en'
       )
     ).toBe('2 potholes in 400 m · Unpaved road · 1 not confirmed yet');

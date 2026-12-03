@@ -44,7 +44,12 @@ function renderAll(lang: Lang): string[] {
   }
   for (const type of ['pothole', 'garbage'] as const) {
     for (const n of [2, 3, 5]) {
-      for (const sides of [['left', 'left'], ['left', 'left', 'left'], ['left', 'right'], ['unknown', 'left']] as Side[][]) {
+      for (const sides of [
+        ['left', 'left'],
+        ['left', 'left', 'left'],
+        ['left', 'right'],
+        ['unknown', 'left'],
+      ] as Side[][]) {
         const g = { n: countWord(n, lang), noun: PLURAL[lang][type], group: groupSide(sides, lang), span: d };
         for (const fn of GROUP[lang]) out.push(fn(g));
         out.push(BRIEF_GROUP[lang](g.n, g.noun, SIDE_BRIEF[lang][sides[0]]));

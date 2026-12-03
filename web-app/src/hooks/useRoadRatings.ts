@@ -52,7 +52,8 @@ interface RateEntry {
   named: boolean;
 }
 
-const inBbox = (bb: Bbox, lng: number, lat: number) => lng >= bb[0] && lng <= bb[2] && lat >= bb[1] && lat <= bb[3];
+const inBbox = (bb: Bbox, lng: number, lat: number) =>
+  lng >= bb[0] && lng <= bb[2] && lat >= bb[1] && lat <= bb[3];
 
 /** MapLibre road features -> pieces, keeping only lines with a report within ~20 m (null = all). */
 function toPieces(feats: GeoJSONFeature[], reports: Report[] | null): RoadPiece[] {
@@ -61,9 +62,11 @@ function toPieces(feats: GeoJSONFeature[], reports: Report[] | null): RoadPiece[
     if (typeof f.id !== 'number') continue;
     const cls = f.properties.class;
     if (!isRatedClass(cls)) continue;
-    const surface = f.properties.surface === 'unpaved' ? 'unpaved' : f.properties.surface === 'paved' ? 'paved' : null;
+    const surface =
+      f.properties.surface === 'unpaved' ? 'unpaved' : f.properties.surface === 'paved' ? 'paved' : null;
     const g = f.geometry;
-    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    const lines =
+      g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
     for (const raw of lines) {
       const coords = raw as LngLat[];
       if (coords.length < 2) continue;
@@ -82,7 +85,8 @@ function nameLines(map: MaplibreMap): NameLine[] {
     const name = (p['name:en'] ?? p['name:latin'] ?? p.name ?? null) as string | null;
     const nameHi = (p['name:hi'] ?? null) as string | null;
     const g = f.geometry;
-    const lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+    const lines =
+      g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
     for (const c of lines) out.push({ cls: String(p.class ?? ''), coords: c as LngLat[], name, nameHi });
   }
   return out;
@@ -150,8 +154,14 @@ export function useRoadRatings(
     const b = map.getBounds();
     const padLng = (b.getEast() - b.getWest()) * 0.1;
     const padLat = (b.getNorth() - b.getSouth()) * 0.1;
-    const view: Bbox = [b.getWest() - padLng, b.getSouth() - padLat, b.getEast() + padLng, b.getNorth() + padLat];
-    const extract = zoom >= C.minExtractZoom && !!map.getSource(BASE_SOURCE) && map.isSourceLoaded(BASE_SOURCE);
+    const view: Bbox = [
+      b.getWest() - padLng,
+      b.getSouth() - padLat,
+      b.getEast() + padLng,
+      b.getNorth() + padLat,
+    ];
+    const extract =
+      zoom >= C.minExtractZoom && !!map.getSource(BASE_SOURCE) && map.isSourceLoaded(BASE_SOURCE);
     const input = `${reportsVersion.current}|${view.map((v) => v.toFixed(4)).join(',')}|${extract}|${Math.floor(now / 86_400_000)}`;
     if (input === lastInput.current) return;
     lastInput.current = input;
@@ -169,7 +179,10 @@ export function useRoadRatings(
         // Demo only (spec 8): put seeds that sit in the strict view onto roads, once each.
         const strict: Bbox = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
         const fresh = inView.filter(
-          (r) => r.id.startsWith('seed-') && !seedsDone.current.has(r.id) && inBbox(strict, r.location.lng, r.location.lat)
+          (r) =>
+            r.id.startsWith('seed-') &&
+            !seedsDone.current.has(r.id) &&
+            inBbox(strict, r.location.lng, r.location.lat)
         );
         if (fresh.length) {
           const plan = planSeedMoves(fresh, toPieces(raw, null), now);
@@ -201,7 +214,13 @@ export function useRoadRatings(
       const sig = ratingSig(ev, now);
       let entry = rateCache.current.get(key);
       if (!entry || entry.sig !== sig) {
-        entry = { sig, rating: rateSegment(seg, ev, now), name: entry?.name ?? null, nameHi: entry?.nameHi ?? null, named: entry?.named ?? false };
+        entry = {
+          sig,
+          rating: rateSegment(seg, ev, now),
+          name: entry?.name ?? null,
+          nameHi: entry?.nameHi ?? null,
+          named: entry?.named ?? false,
+        };
         rateCache.current.set(key, entry);
       }
       const r = entry.rating;
@@ -226,7 +245,13 @@ export function useRoadRatings(
     push();
     useRoadRatingStore.getState().set(next, now);
     if (DEBUG) {
-      console.debug('[roads] %d feats, %d segs, %d rated, %s ms', feats, segs.length, next.length, (performance.now() - t0).toFixed(1));
+      console.debug(
+        '[roads] %d feats, %d segs, %d rated, %s ms',
+        feats,
+        segs.length,
+        next.length,
+        (performance.now() - t0).toFixed(1)
+      );
     }
   }, [mapRef, push]);
 

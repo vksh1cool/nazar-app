@@ -6,14 +6,7 @@ import { REPORT_CONFIG, ROAD_CONFIG as C } from '../../utils/constants';
 export type LngLat = [number, number]; // GeoJSON order
 export type Band = 0 | 1 | 2 | 3 | 4; // 0 Excellent ... 4 Very poor
 export type RoadClass =
-  | 'motorway'
-  | 'trunk'
-  | 'primary'
-  | 'secondary'
-  | 'tertiary'
-  | 'minor'
-  | 'service'
-  | 'track';
+  'motorway' | 'trunk' | 'primary' | 'secondary' | 'tertiary' | 'minor' | 'service' | 'track';
 export type Tier = 'highway' | 'main' | 'link' | 'street' | 'service' | 'track';
 export type Surface = 'paved' | 'unpaved' | null;
 export type Bbox = [number, number, number, number]; // minLng, minLat, maxLng, maxLat
@@ -67,13 +60,7 @@ export interface Evidence {
   ward?: string;
 }
 export type ReasonCode =
-  | 'potholes'
-  | 'unpaved'
-  | 'likelyUnpaved'
-  | 'garbage'
-  | 'strict'
-  | 'unverified'
-  | 'fixed';
+  'potholes' | 'unpaved' | 'likelyUnpaved' | 'garbage' | 'strict' | 'unverified' | 'fixed';
 export interface Reason {
   code: ReasonCode;
   n?: number;
@@ -221,7 +208,16 @@ export function piecesToSegments(pieces: RoadPiece[]): Segment[] {
       const mid = pointAlong(coords, lengthM / 2);
       const key = segmentKey(p.wayId, mid);
       if (!seen.has(key)) {
-        seen.set(key, { wayId: p.wayId, cls: p.cls, surface: p.surface, key, coords, lengthM, mid, bbox: bboxOf(coords) });
+        seen.set(key, {
+          wayId: p.wayId,
+          cls: p.cls,
+          surface: p.surface,
+          key,
+          coords,
+          lengthM,
+          mid,
+          bbox: bboxOf(coords),
+        });
       }
     }
   }

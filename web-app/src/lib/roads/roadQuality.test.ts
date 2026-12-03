@@ -70,7 +70,8 @@ function ev(o: Partial<Evidence> = {}): Evidence {
     ...o,
   };
 }
-const many = (n: number, o: Partial<Evidence> = {}) => Array.from({ length: n }, (_, i) => ev({ id: `e${i}`, ...o }));
+const many = (n: number, o: Partial<Evidence> = {}) =>
+  Array.from({ length: n }, (_, i) => ev({ id: `e${i}`, ...o }));
 const seg = (cls: RoadClass, lengthM = 400, surface: Surface = null) => ({ cls, lengthM, surface });
 
 function piece(wayId: number, cls: RoadClass, coords: LngLat[], surface: Surface = null): RoadPiece {
@@ -169,7 +170,16 @@ describe('matching', () => {
 describe('scoring (section 3.5)', () => {
   it('10. bandFor', () => {
     const cases: Array<[number, Band]> = [
-      [100, 0], [85, 0], [84, 1], [70, 1], [69, 2], [50, 2], [49, 3], [30, 3], [29, 4], [0, 4],
+      [100, 0],
+      [85, 0],
+      [84, 1],
+      [70, 1],
+      [69, 2],
+      [50, 2],
+      [49, 3],
+      [30, 3],
+      [29, 4],
+      [0, 4],
     ];
     for (const [s, b] of cases) expect(bandFor(s), String(s)).toBe(b);
   });
@@ -251,7 +261,11 @@ describe('scoring (section 3.5)', () => {
   });
 });
 
-function rated(wayId: number, score: number, o: Partial<RatedSegment> & { potholes?: number } = {}): RatedSegment {
+function rated(
+  wayId: number,
+  score: number,
+  o: Partial<RatedSegment> & { potholes?: number } = {}
+): RatedSegment {
   const coords = o.coords ?? eastLine(LAT, LNG, 400);
   return {
     key: `${wayId}:${score}:${o.mid?.[0] ?? 0}`,
@@ -287,7 +301,11 @@ describe('ranking and ahead', () => {
   it('24. stretchAhead', () => {
     const start: LngLat = [LNG, LAT];
     const s1 = rated(11, 40, { coords: [start, east(start, 400)], mid: east(start, 200), potholes: 2 });
-    const s2 = rated(11, 20, { coords: [east(start, 400), east(start, 800)], mid: east(start, 600), potholes: 2 });
+    const s2 = rated(11, 20, {
+      coords: [east(start, 400), east(start, 800)],
+      mid: east(start, 600),
+      potholes: 2,
+    });
     const cur = { wayId: 11, name: null };
     const hit = stretchAhead(start, 90, cur, [s1, s2]);
     expect(hit).not.toBeNull();
@@ -308,7 +326,7 @@ describe('ranking and ahead', () => {
 describe('performance smoke', () => {
   it('25. 3,000 pieces + 300 reports under 200 ms', () => {
     let seed = 42;
-    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+    const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32;
     const pieces: RoadPiece[] = [];
     for (let i = 0; i < 3000; i++) {
       const lat = LAT + (rand() - 0.5) * 0.05;

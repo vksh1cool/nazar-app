@@ -58,7 +58,8 @@ export class SpeechService {
     this.synthesis = deps.synthesis !== undefined ? deps.synthesis : defaultSynthesis();
     this.chime = deps.chime ?? chimeService;
     this.notifyHindiMissing =
-      deps.notifyHindiMissing ?? (() => toast.info('Hindi voice not installed', 'Using English voice alerts.'));
+      deps.notifyHindiMissing ??
+      (() => toast.info('Hindi voice not installed', 'Using English voice alerts.'));
     const subscribe = deps.subscribeSiren ?? ((l) => sirenService.subscribe(l));
     // SOS wins: while the siren plays, hazard speech is quiet and any line in progress stops.
     subscribe((on) => {
@@ -104,7 +105,12 @@ export class SpeechService {
 
   /** A system line in the current language: calm tone, no chime. */
   saySystem(key: SystemKey): Promise<boolean> {
-    return this.say({ text: SYSTEM[this.language][key], textEn: SYSTEM.en[key], lang: this.language, ...CALM });
+    return this.say({
+      text: SYSTEM[this.language][key],
+      textEn: SYSTEM.en[key],
+      lang: this.language,
+      ...CALM,
+    });
   }
 
   /** Speak one line. Resolves true when it was spoken, false when skipped (busy, SOS, unsupported). */

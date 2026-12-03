@@ -7,7 +7,11 @@ const v = (name: string, lang: string, localService = true) =>
 
 describe('pickVoice (VOICE-SPEC 8.2)', () => {
   it('prefers a natural Indian voice over a plain one and never a novelty voice', () => {
-    const voices = [v('Albert', 'en-US'), v('Rishi', 'en-IN'), v('Microsoft Neerja Online (Natural)', 'en-IN', false)];
+    const voices = [
+      v('Albert', 'en-US'),
+      v('Rishi', 'en-IN'),
+      v('Microsoft Neerja Online (Natural)', 'en-IN', false),
+    ];
     expect(pickVoice(voices, 'en')?.name).toBe('Microsoft Neerja Online (Natural)');
   });
 

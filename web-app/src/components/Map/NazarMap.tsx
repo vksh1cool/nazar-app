@@ -326,7 +326,10 @@ export default function NazarMap({
       if (!map) return;
       const cam = map.getCenter();
       const st = useMapStore.getState();
-      const radius = snapRadius(zoomToRadius(map.getZoom(), cam.lat, usablePxRef.current), MAP_CONFIG.viewRadii);
+      const radius = snapRadius(
+        zoomToRadius(map.getZoom(), cam.lat, usablePxRef.current),
+        MAP_CONFIG.viewRadii
+      );
       const camCenter = { lat: cam.lat, lng: cam.lng };
       const moved = calculateDistance(camCenter, st.center) > 0.25 * st.viewRadius;
       if (radius === st.viewRadius && !moved) return;
@@ -351,7 +354,9 @@ export default function NazarMap({
         const coords = (f.geometry as Point).coordinates as [number, number];
         void source
           .getClusterExpansionZoom(f.properties.cluster_id as number)
-          .then((zoom) => map.easeTo({ center: coords, zoom: zoom + 0.5, padding, duration: isLite() ? 0 : 500 }));
+          .then((zoom) =>
+            map.easeTo({ center: coords, zoom: zoom + 0.5, padding, duration: isLite() ? 0 : 500 })
+          );
         return;
       }
       const report = useMapStore.getState().reports.find((r) => r.id === f.properties.id);
@@ -405,7 +410,8 @@ export default function NazarMap({
     const map = mapRef.current?.getMap();
     if (drive || !map || !selected) return;
     const { lat, lng } = selected.location;
-    if (!map.getBounds().contains([lng, lat])) map.easeTo({ center: [lng, lat], duration: isLite() ? 0 : 400, padding });
+    if (!map.getBounds().contains([lng, lat]))
+      map.easeTo({ center: [lng, lat], duration: isLite() ? 0 : 400, padding });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.id, drive]);
 
@@ -453,7 +459,11 @@ export default function NazarMap({
     }
     const at = !isDefaultCenter(st.center) ? st.center : fix;
     if (!at) {
-      return { longitude: MAP_CONFIG.defaultCenter.lng, latitude: MAP_CONFIG.defaultCenter.lat, zoom: MAP_CONFIG.noLocationZoom };
+      return {
+        longitude: MAP_CONFIG.defaultCenter.lng,
+        latitude: MAP_CONFIG.defaultCenter.lat,
+        zoom: MAP_CONFIG.noLocationZoom,
+      };
     }
     return {
       longitude: at.lng,
@@ -469,7 +479,7 @@ export default function NazarMap({
   const radii = MAP_CONFIG.viewRadii;
   const radiusIndex = Math.max(0, radii.indexOf(viewRadius));
   const night = theme === 'night';
-  const fixHeading = drive ? null : locationService.getLastFix()?.heading ?? null;
+  const fixHeading = drive ? null : (locationService.getLastFix()?.heading ?? null);
   const offline = !online || tilesFailing;
   const ThemeIcon = pref === 'auto' ? SunMoon : pref === 'day' ? Sun : Moon;
   const usableCenterX = padding.left + (box.width - padding.left - padding.right) / 2;
@@ -495,7 +505,9 @@ export default function NazarMap({
           attributionControl={false}
           canvasContextAttributes={{ antialias: false }}
           fadeDuration={lite || drive ? 0 : 300}
-          interactiveLayerIds={drive ? undefined : roadsOn ? [...INTERACTIVE_LAYERS, ROAD_HIT_LAYER] : INTERACTIVE_LAYERS}
+          interactiveLayerIds={
+            drive ? undefined : roadsOn ? [...INTERACTIVE_LAYERS, ROAD_HIT_LAYER] : INTERACTIVE_LAYERS
+          }
           onLoad={onLoad}
           onStyleData={onStyleData}
           onError={onError}
@@ -579,7 +591,10 @@ export default function NazarMap({
             </MapControl>
           </div>
 
-          <MapAttribution dark={night} className={box.desktop ? 'left-[396px] top-24' : 'left-3 top-[84px]'} />
+          <MapAttribution
+            dark={night}
+            className={box.desktop ? 'left-[396px] top-24' : 'left-3 top-[84px]'}
+          />
 
           {roadCard ? (
             <RoadRatingCard
