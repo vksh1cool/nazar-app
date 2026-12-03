@@ -56,7 +56,7 @@ export class HttpReportsDataSource implements ReportsDataSource {
 // ---------------------------------------------------------------------------
 
 const SEED_TILE_DEG = 0.05; // ~5.5 km
-const SEED_PER_TILE = 14;
+const SEED_PER_TILE = 30; // ~1 per km2: enough for several road bands in a 2 km view
 
 /** Small deterministic PRNG so seeded demo data is stable across reloads. */
 function mulberry32(seed: number) {

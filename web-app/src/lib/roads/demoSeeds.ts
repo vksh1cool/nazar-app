@@ -74,11 +74,12 @@ export function planSeedMoves(
     if (near.d > C.matchRadiusM) moves.push({ id: s.id, lat: near.at[1], lng: near.at[0] });
 
     const h = hash32(s.id);
-    if (s.type !== 'pothole' || h % 3 !== 0) continue;
+    // Every pothole seed gets 0-4 siblings, so a 2 km view shows several bands (spec 10.5).
+    if (s.type !== 'pothole') continue;
     const line = near.piece.coords;
     const len = lineLengthM(line);
     const from = alongOf(line, near.at);
-    const n = 1 + ((h >>> 2) % 4);
+    const n = (h >>> 2) % 5;
     for (let i = 1; i <= n; i++) {
       const fwd = from + STEP_M * i;
       const m = fwd <= len ? fwd : from - STEP_M * i;

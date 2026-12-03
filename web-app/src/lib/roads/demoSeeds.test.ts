@@ -1,7 +1,7 @@
 // ROAD-QUALITY-SPEC 8: demo seeds move onto roads and grow small clusters.
 import { describe, expect, it } from 'vitest';
 import type { Report } from '../../types';
-import { hash32, planSeedMoves } from './demoSeeds';
+import { planSeedMoves } from './demoSeeds';
 import { distM, nearestOnLine, type LngLat, type RoadPiece } from './roadQuality';
 
 const LAT = 25.3109;
@@ -36,15 +36,17 @@ describe('planSeedMoves', () => {
     expect(r.done).toEqual(['seed-a-2', 'seed-a-3']);
   });
 
-  it('every third pothole seed (by hash) gets 1-4 siblings 60 m apart on the same road', () => {
+  it('every pothole seed gets 0-4 siblings 60 m apart on the same road', () => {
     const ids = Array.from({ length: 30 }, (_, i) => `seed-t-${i}`);
     const { extras } = planSeedMoves(ids.map((id) => seed(id, 50)), [road], now);
-    const parents = ids.filter((id) => hash32(id) % 3 === 0);
-    expect(parents.length).toBeGreaterThan(0);
+    const parents = ids;
+    const sizes = parents.map((p) => extras.filter((e) => e.id.startsWith(`${p}-s`)).length);
+    expect(Math.max(...sizes)).toBeGreaterThanOrEqual(3); // some clusters make Poor or Very poor
+    expect(sizes.some((n) => n === 0)).toBe(true); // some potholes stay single (Good)
     for (const p of parents) {
       const kids = extras.filter((e) => e.id.startsWith(`${p}-s`));
-      expect(kids.length).toBeGreaterThanOrEqual(1);
       expect(kids.length).toBeLessThanOrEqual(4);
+      if (!kids.length) continue;
       for (const k of kids) {
         expect(k.description).toBe('Demo data');
         expect(nearestOnLine([k.location.lng, k.location.lat], line).d).toBeLessThan(0.5);
