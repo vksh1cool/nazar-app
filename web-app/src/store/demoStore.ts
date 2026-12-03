@@ -94,7 +94,10 @@ export const useDemoStore = create<DemoState>((set, get) => ({
           status: 'new',
         };
         set({ alerts: [alert, ...get().alerts] });
-        toast.warning('Traffic jam detected', `${jam.riders} riders crawling. The traffic officer was alerted.`);
+        toast.warning(
+          'Traffic jam detected',
+          `${jam.riders} riders crawling. The traffic officer was alerted.`
+        );
       }
 
       if (tick >= MAX_TICKS) {

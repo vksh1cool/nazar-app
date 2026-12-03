@@ -13,6 +13,9 @@ export function buildSosMessage(name: string | undefined, location: Coordinates)
 
 /** `sms:` link with the recipients (may be empty) and a prefilled body. */
 export function buildSmsHref(phones: string[], body: string): string {
-  const to = phones.map((p) => p.replace(/[^\d+]/g, '')).filter(Boolean).join(',');
+  const to = phones
+    .map((p) => p.replace(/[^\d+]/g, ''))
+    .filter(Boolean)
+    .join(',');
   return `sms:${to}?body=${encodeURIComponent(body)}`;
 }

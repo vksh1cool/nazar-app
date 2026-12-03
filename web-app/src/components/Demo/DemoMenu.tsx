@@ -68,8 +68,8 @@ export function DemoMenu({ dark }: { dark: boolean }) {
               Open officer screen{newAlerts > 0 ? ` (${newAlerts} new)` : ''}
             </Button>
             <p className="text-xs text-zinc-500">
-              The jam demo puts 8 fake riders on the road ahead. When 5 or more crawl under 10 km/h within
-              150 m, Nazar marks a jam and alerts the officer screen.
+              The jam demo puts 8 fake riders on the road ahead. When 5 or more crawl under 10 km/h within 150
+              m, Nazar marks a jam and alerts the officer screen.
             </p>
           </div>
         </Sheet>
