@@ -39,7 +39,7 @@ Spec: `docs/specs-2026-12-03/ROAD-QUALITY-SPEC.md` (copied in commit 5cff937). B
 | 10 | Vision deficiency emulation | NOT RUN |
 | 11 | Toggle off/on, survives reload | NOT RUN in the browser |
 | 12 | Officer Worst roads | NOT RUN in the browser. Note: officer mode unmounts the map, so the list shows the last map view of this session (store is in memory; a reload empties it, which shows the empty-state line) |
-| 13 | Drive Mode bumps change the line within 5 s | NOT RUN. P1 voice line not built |
+| 13 | Drive Mode bumps change the line within 5 s | NOT ACHIEVABLE BY DESIGN (review 3 Dec). A repeat bump on your own pothole adds no vote, a new unverified pothole counts half and the score is capped at 84 while an issue is open, and the bump button is in Profile > Demo, not in Drive Mode. Keep this moment out of the video. |
 | 14 | Offline | NOT RUN |
 | 15 | 360x640 | NOT RUN. Legend shows end words only under 380 px by CSS (`min-[380px]`) |
 

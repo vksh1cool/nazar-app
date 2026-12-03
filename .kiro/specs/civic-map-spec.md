@@ -1,5 +1,12 @@
 # Civic Map Module - Technical Specification
 
+> **Status (3 Dec 2026, written with Claude Code). This is the plan; not all of it is built.**
+> - Built (web app): the MapLibre map, pothole, garbage and jam reports, 3 confirmations to
+>   verify, spoken alerts in Drive Mode, road ratings, the simulated bump and the jam demo.
+>   Reports live on this device (demo data source); wards in demo data are made up.
+> - Not built: authority or ward-office notification (no email is sent), any AWS service
+>   (S3, Lambda, DynamoDB, SES, AppSync, AWS Location), and real-time sync between devices.
+
 ## Module Overview
 The Civic Map module enables citizens to report, verify, and track civic issues (potholes, garbage, traffic jams) with real-time map visualization and authority notification.
 
@@ -305,9 +312,10 @@ On Android only, in Drive Mode:
 - Calibration per device
 - **MVP Decision:** Provide "Simulate Bump" button in demo
 
-> **As built (3 Dec 2026, written with Claude Code):** Drive Mode has a **Simulate bump** button
-> (labelled "demo"). It logs an unverified pothole at the current GPS fix, or confirms a known
-> pothole within 25 m, and speaks "Bump detected". No accelerometer or auto-photo yet.
+> **As built (3 Dec 2026, written with Claude Code):** Profile > Demo > **Simulate a bump here**
+> logs an unverified pothole at the last GPS fix, or confirms another rider's open pothole within
+> 25 m. It never adds a vote to your own pothole or one you already confirmed. No accelerometer
+> or auto-photo yet.
 
 ### 8. Traffic Jam Detection (Priority: COULD - Fake for Demo)
 

@@ -26,7 +26,9 @@ No AWS service is wired in the app.
   for verified hazards ahead (90-150 m, by speed), "Simulate a bump here" (spec 7.1 MVP decision),
   jam demo (spec 8.2).
 - Personal safety spec -> 5 second cancellable countdown, 112 call, siren, location, SMS to contacts.
-  Each spec now has short "As built" notes where the code differs from the plan.
+  Each spec now opens with a status block that lists what is built and what is not (live
+  tracking, automatic SMS, recording, authority notification and AWS are not built), plus short
+  "As built" notes where the code differs from the plan.
 
 ## The SOS hook
 

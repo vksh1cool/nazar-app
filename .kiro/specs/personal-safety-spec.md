@@ -1,5 +1,12 @@
 # Personal Safety Module - Technical Specification
 
+> **Status (3 Dec 2026, written with Claude Code). This is the plan; not all of it is built.**
+> - Built (web app): the SOS button, a 5 second cancellable countdown, the 112 dialer (`tel:`),
+>   the siren, and an `sms:` link with your location that opens your SMS app. You press send.
+> - Not built: live tracking (the SMS template's tracking link and 30 s updates), automatic SMS,
+>   audio recording, snatch-cam, shake and widget triggers, contact verification by OTP, and any
+>   backend. Sections below that describe these are design notes, not features.
+
 ## Module Overview
 The Personal Safety module provides emergency SOS and anti-theft features for personal security. India-first with women's safety as primary use case.
 
