@@ -13,14 +13,18 @@ The team should add their own first-hand account (screenshots of Kiro sessions, 
 | `.kiro/steering/india-first-rules.md` | Steering doc: India-first rules (112, Hindi + English voice, two-wheeler riders, ward offices, low-end phones) | `64a3588`, 29 Nov 2026 |
 | `.kiro/hooks/auto-test-sos.json` | Agent hook: after any SOS, siren or emergency file is saved, run `npm run test:sos` and explain failures | `64a3588`, 29 Nov 2026 |
 
-The commits that added these (`64a3588`, `5a040cf`, `ccef5ce`) say "Built with Kiro AI for Kiroween 2026" in their messages.
+Only `64a3588` added these files. Its message ends "Built with Kiro AI for Kiroween 2026".
+`ccef5ce` (first app code, same day) has the same line. `5a040cf` (setup summary, same day) does not:
+it says "ready for Kiroween 2026" and "Kiro + AWS integration ready", and it adds no `.kiro/` file.
+No AWS service is wired in the app.
 
 ## How the code follows the specs and steering
 
 - India-first steering -> `REGION_CONFIG.emergencyNumber = '112'`, Hindi and English voice templates
-  (`web-app/src/utils/constants.ts`), the EN / हि switch in Drive Mode.
+  (`web-app/src/utils/constants.ts`), the English / हिन्दी voice choice in Profile.
 - Civic map spec -> pothole, garbage and jam report types, 3 confirmations to verify, spoken alerts
-  for verified hazards within 100 m ahead, "Simulate bump" (spec 7.1 MVP decision), jam demo (spec 8.2).
+  for verified hazards ahead (90-150 m, by speed), "Simulate a bump here" (spec 7.1 MVP decision),
+  jam demo (spec 8.2).
 - Personal safety spec -> 5 second cancellable countdown, 112 call, siren, location, SMS to contacts.
   Each spec now has short "As built" notes where the code differs from the plan.
 
@@ -37,9 +41,11 @@ shows under Agent Hooks; if not, recreate it from the Kiro hook UI.
   `f220fb1`, `0229993`, `cf1fe23`, `ad7ea92`, `61e8051`, `a03cab8`, `a41c234`, `31170d4`,
   `a3b36c5`, `46a81f9` (30 Nov 2026: build fix, cache layer, spatial index, reports repository,
   Drive Mode GPS, UI redesign, README).
-- **Claude Code** also did the 3 Dec work on this branch: SOS "Text my location" (`sms:` link),
-  the `test:sos` config, the "Simulate bump" button, the jam demo and officer screen, the
-  "As built" notes in the specs, this page, and the 375 px QA screenshots in `docs/qa-2026-12-03/`.
+- **Claude Code** also did all the 3 Dec work on this branch (every commit carries the trailer):
+  SOS "Text my location" (`sms:` link), the `test:sos` config, "Simulate a bump here", the jam demo
+  and officer screen, the MapLibre street map, the calm voice alerts, the demo ride, the profile
+  sheet and first-run sheet, the road rating, the plain UI and Lite mode, the "As built" notes in
+  the specs, this page, and the QA screenshots in `docs/qa-2026-12-03/`.
 - The rules require a project built using Kiro and score how well Kiro was used. Before submitting,
   the team should make sure the Kiro part of the build is real and shown in the video.
 

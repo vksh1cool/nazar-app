@@ -1,476 +1,109 @@
-# Nazar - Demo Video Script (3 Minutes)
+# Nazar - demo video script (2:45)
 
-**Target**: Kiroween 2026 Judges  
-**Goal**: Show impact, demonstrate features, highlight Kiro/AWS integration  
-**Tone**: Confident, story-driven, technical but accessible
+Kiroween 2026. The rules say under 3 minutes; this script runs 2:45 so there is slack.
+It shows only what the app does today (branch `claude/submission-2026-12-03`, 3 Dec 2026).
+Everything marked "demo" in the app is simulated data and reaches nobody. Say so on camera.
 
----
+## Before you record
 
-## VIDEO STRUCTURE
+- Profile -> Demo -> **Reset demo data**, then reload. Starts clean (no stacked test reports).
+- Laptop: Chrome or Edge, window about 1280 x 800. Phone clip for SOS (the dialer and the
+  SMS app only open on a phone). Test the `sms:` link on the phone you film; iPhone was not tested.
+- Speakers on. The voice uses the best voice installed on the device (Indian English or Hindi
+  first, Google / neural / "Enhanced" voices next). Edge on Windows and Chrome on Android sound best.
+- Pick a map spot with rated roads before recording (demo data is thin: at street zoom only a
+  few roads get a rating). Zoom 15 or closer.
+- Do one run of each part once before the real take, then Reset demo data again.
 
-### 🎬 Section 1: Hook (0:00 - 0:15)
-**[15 seconds]**
+## Script
 
-**Visual**: Drone shot of busy Indian street, two-wheelers navigating potholes
+### 0:00-0:12 Hook
 
-**Voiceover**:
-> "India has 200 million two-wheeler riders. Every day, they dodge potholes that cause accidents and injuries. At the same time, women need better emergency response tools, and civic authorities lack real-time ground data."
+**Screen:** the app opening on the street map.
 
-**Text Overlay**: 
-- "200M+ riders"
-- "Thousands of accidents"
-- "Slow civic response"
+> "Riders in Indian cities find potholes the hard way. Nazar is a free web app: riders mark
+> potholes, the app rates each road, warns you out loud before a pothole, and gives you an SOS."
 
-**Music**: Tense, attention-grabbing (fade out)
+### 0:12-0:40 Map and road rating
 
----
+**Screen:** pan the map, then tap a coloured road.
 
-### 🎯 Section 2: The Problem (0:15 - 0:45)
-**[30 seconds]**
+- The map is MapLibre on OpenFreeMap: open source, OpenStreetMap data, no API key.
+- Pins: grey = not yet confirmed, red = confirmed by riders.
+- Roads near reports are coloured in five bands: **Excellent, Good, Average, Poor, Very poor**.
+- Tap a road: the card shows the band, a 0-100 Road Score, the reasons (for example "3 potholes in 400 m")
+  and "Based on N reports". Tap an empty road: "Not rated. No reports in the last 90 days".
 
-**Visual**: Split screen showing:
-- Left: Pothole causing bike accident (stock footage or animation)
-- Right: Garbage pile in residential area
+> "Each stretch of road gets a score from the potholes riders reported on it, per kilometre,
+> the kind of road it is in OpenStreetMap, and whether it is paved. Five bands, from Excellent
+> to Very poor. Roads with no reports are left plain, not guessed."
 
-**Voiceover**:
-> "Potholes go unreported. Garbage piles up. Traffic jams catch everyone off guard. And when emergencies happen, help is too slow."
+### 0:40-1:00 Report a pothole
 
-**Visual Transition**: Phone screen showing:
-- Complex government complaint form (28 fields)
-- "Call this number" with no answer
-- WhatsApp group with 100+ unread messages
+**Screen:** tap the report button, pick Pothole, take or pick a photo, submit.
 
-**Voiceover**:
-> "Existing solutions are fragmented, slow, and hard to use. We needed something better."
+> "Reporting takes three taps: what it is, a photo, send. The photo is shrunk and its location
+> data is stripped. A report turns red only after three riders confirm it."
 
-**Text Overlay**: "There's a better way"
+The new pin shows grey. Mention it works offline: the report waits and syncs later.
 
----
+### 1:00-1:40 Drive Mode with the calm voice
 
-### 💡 Section 3: Introducing Nazar (0:45 - 0:55)
-**[10 seconds]**
+**Screen:** Profile -> Demo -> **Demo ride to the nearest pothole**. Drive Mode opens (dark
+screen, map follows you, "Demo ride" chip, big Stop button).
 
-**Visual**: Nazar app logo animates in (eye with India map pupil)
+- The simulated rider moves at 30 km/h. The "Ahead" list counts the metres down.
+- At about 90-100 m: a soft chime, then one short line, for example "Pothole in 90 metres."
+- The voice speaks only alerts. No chatter, no "AI assistant" voice.
 
-**Voiceover**:
-> "Meet Nazar. The city's third eye."
+> "In Drive Mode you don't look at the phone. You hear one short line, once, before the
+> pothole. Hindi works too."
 
-**Visual**: Three icons appear:
-- 🗺️ Civic Map
-- 🚗 Drive Mode
-- 🚨 Personal Safety
+Optional (5 s): Profile -> Voice alerts -> हिन्दी, a sample line plays.
 
-**Voiceover**:
-> "One app. Three solutions. India-first, but works anywhere."
+Then press **Stop**.
 
-**Text Overlay**: "Built with Kiro AI • Powered by AWS"
+### 1:40-2:15 SOS (film on a phone)
 
----
+**Screen:** press **SOS**. A 5 second countdown with a Cancel button.
 
-### 🗺️ Section 4: Feature Demo - Civic Map (0:55 - 1:30)
-**[35 seconds]**
+- When it ends, the phone dialer opens with 112, a siren sounds, and the screen says
+  "Call 112 and text your location."
+- **Text my location** opens the SMS app with a Google Maps link to where you are, addressed
+  to your saved SOS contacts if you added any. You press Send.
+- "I'm safe, end SOS" stops it.
 
-#### Submitting a Report (0:55 - 1:10)
-**Visual**: Screen recording of app
+> "One press, five seconds to cancel. Then the phone dials 112 and your location is ready to
+> text to your people. Nothing is sent behind your back: you press call, you press send."
 
-**Actions** (live demo with voiceover):
-1. Open app → Map view with existing markers
-2. Tap red "+" button
-3. Three options appear: Pothole, Garbage, Jam
-4. Tap "Pothole"
-5. Camera opens
-6. Take photo of pothole
-7. Location auto-filled
-8. Tap "Submit"
-9. Report appears on map (grey marker)
+Do not say the police are alerted or that an SMS is sent automatically. Neither happens.
 
-**Voiceover**:
-> "Reporting is instant. One tap, one photo. Location is automatic. Your report appears on the map immediately as unverified."
+### 2:15-2:35 Officer screen (demo)
 
-**Text Overlay**: "< 10 seconds to report"
+**Screen:** Profile -> Demo -> **Simulate traffic jam** (8 demo riders brake 350 m ahead; a
+toast says the jam was detected). Then Profile -> Mode -> **Traffic officer**, code **1120**.
 
-#### Community Verification (1:10 - 1:20)
-**Visual**: Map zooms out, shows multiple grey markers turning red
+- The officer home shows **Worst roads** (from the road ratings on the map) and the jam alert:
+  rider count, average speed, coordinates, an **Open route** link (Google Maps) and Acknowledge.
 
-**Voiceover**:
-> "As others confirm your report, it turns red—verified. After three confirmations, the ward office gets an email automatically."
+> "For the city side: when five or more riders crawl under 10 km/h in one spot, it shows up
+> here as a jam, next to the worst-rated roads. This screen is a demo: it reaches no real officer."
 
-**Visual**: Email mockup appears
+Switch back with **Citizen mode**.
 
-**Text Overlay**: 
-- "Ward 23, Bangalore"
-- "3 confirmations"
-- "Auto-notified"
+### 2:35-2:45 Light and honest close
 
-#### Gamification (1:20 - 1:30)
-**Visual**: Leaderboard screen
+**Screen:** Profile -> Lite mode (Auto / On / Off), then the map again.
 
-**Voiceover**:
-> "Swachh Bharat gamification keeps people engaged. Ward-level leaderboards. Badges. Points for every verified report."
+> "It's plain on purpose: a few calm colours, no web fonts, and a Lite mode that turns itself on
+> for old or low-memory phones. Specs, steering rules and an SOS test hook live in the `.kiro`
+> folder; much of the code was written with Claude Code, and the repo says which. Nazar."
 
-**Text Overlay**: "Swachh Bharat Mission"
-
----
-
-### 🚗 Section 5: Feature Demo - Drive Mode (1:30 - 2:00)
-**[30 seconds]**
-
-#### Auto-Activation (1:30 - 1:40)
-**Visual**: Phone mounted on bike handlebar, app screen
-
-**Actions**:
-1. Rider starts moving
-2. Speed indicator: 0 → 10 → 15 → 20 km/h
-3. Drive Mode auto-activates
-4. UI simplifies (larger elements, less clutter)
-
-**Voiceover**:
-> "Drive Mode activates automatically at 15 kilometers per hour. No touching your phone while riding."
-
-**Text Overlay**: "Hands-free. Voice alerts."
-
-#### Voice Alert (1:40 - 1:55)
-**Visual**: Map view approaching a red pothole marker
-
-**Actions**:
-1. Distance counter: 200m → 100m
-2. At 100m: Voice alert plays
-3. Text appears on screen: "Pothole ahead in 100 meters, left side. Slow down."
-4. Visual indicator: Red glow on left side
-5. Rider slows down (speedometer drops)
-6. Passes pothole safely
-
-**Audio** (actual app voice):
-> "Pothole ahead in 100 meters, left side. Slow down."
-
-**Voiceover** (after alert):
-> "Voice alerts warn you before you reach the pothole. English and Hindi supported."
-
-#### Confirmation (1:55 - 2:00)
-**Visual**: 5 seconds after passing
-
-**Actions**:
-1. Prompt appears: "Still there?" [Yes] [No]
-2. Rider taps "Yes"
-3. Confirmation count increments: 3 → 4
-
-**Voiceover**:
-> "As you pass, the app asks if it's still there. This keeps the map accurate."
-
----
-
-### 🚨 Section 6: Feature Demo - SOS (2:00 - 2:30)
-**[30 seconds]**
-
-#### Trigger (2:00 - 2:10)
-**Visual**: Close-up of SOS button (pulsing red)
-
-**Actions**:
-1. Finger taps SOS button
-2. Full-screen countdown: "5... 4... 3... 2... 1..."
-3. Large "CANCEL" button visible
-4. User does NOT cancel
-5. Countdown reaches 0
-
-**Voiceover**:
-> "In an emergency, one tap triggers SOS. A five-second countdown prevents false alarms."
-
-**Text Overlay**: "5-second cancel window"
-
-#### Actions Execute (2:10 - 2:25)
-**Visual**: Split screen showing 4 actions simultaneously
-
-**Panel 1** (top-left): SMS screen
-- "Emergency! Priya needs help!"
-- Live tracking link
-- Sent to: +91-9876543210 ✓
-
-**Panel 2** (top-right): Phone dialer
-- "Calling 112..."
-- India Emergency Response
-
-**Panel 3** (bottom-left): Siren visualization
-- Waveform animation
-- "Playing siren at max volume"
-
-**Panel 4** (bottom-right): Map
-- Pulsing red marker
-- "Live location sharing active"
-
-**Voiceover**:
-> "Instantly: SMS sent to trusted contacts with a live tracking link. 112 dialed. Loud siren plays. Audio recording starts. All automatic."
-
-**Text Overlay**: "< 3 seconds response time"
-
-#### Live Tracking (2:25 - 2:30)
-**Visual**: Browser view of tracking link (from contact's perspective)
-
-**Actions**:
-- Map with moving marker
-- Address updates in real-time
-- Battery level: 65%
-- Last updated: "Just now"
-
-**Voiceover**:
-> "Contacts see your live location updating every 30 seconds for 60 minutes."
-
-**Text Overlay**: "No login required. Emergency access."
-
----
-
-### 🛠️ Section 7: Officer Mode (2:30 - 2:45)
-**[15 seconds]**
-
-**Visual**: Officer dashboard view
-
-**Actions**:
-1. Map showing traffic jam (orange cluster)
-2. Alert appears: "Traffic jam on MG Road. 52 users affected."
-3. Officer taps "Respond"
-4. Route appears (Google Maps style)
-5. ETA: "12 minutes"
-
-**Voiceover**:
-> "Traffic police get real-time jam alerts. One tap to see the route. No more guessing where to patrol."
-
-**Text Overlay**: "Officer Mode (Verification required)"
-
----
-
-### ⚙️ Section 8: Tech Stack - Kiro + AWS (2:45 - 3:05)
-**[20 seconds]**
-
-**Visual**: Split screen
-
-**Left Side**: Kiro IDE
-- Specs: `civic-map-spec.md` (100+ pages)
-- Steering: `india-first-rules.md`
-- Hook: `auto-test-sos.json` running tests
-- Terminal: Tests passing ✓
-
-**Right Side**: AWS Console
-- Services used:
-  - AWS Amplify
-  - DynamoDB
-  - Lambda
-  - S3
-  - AppSync
-  - SNS (SMS)
-  - SES (Email)
-  - AWS Location Service
-
-**Voiceover**:
-> "Built entirely with Kiro AI. 100-page specs. Auto-testing hooks. India-first steering docs. Powered by AWS serverless architecture. DynamoDB for real-time data. Lambda for processing. SNS for SMS. All sponsor integrations."
-
-**Text Overlay**: 
-- "Built with Kiro AI"
-- "Powered by AWS"
-- "5-day hackathon"
-
----
-
-### 🎯 Section 9: Impact & Call to Action (3:05 - 3:20)
-**[15 seconds]**
-
-**Visual**: Montage of app in action
-- People submitting reports
-- Potholes getting fixed
-- Officer responding to jam
-- Woman using SOS safely
-
-**Voiceover**:
-> "Nazar empowers citizens. Helps authorities act faster. And keeps everyone safer. The city's third eye is always watching."
-
-**Visual**: Logo + tagline appear
-
-**Text Overlay**:
-- "Nazar - The City's Third Eye"
-- "👁️ Watching over India, one report at a time"
-
-**Visual**: End screen with links
-- GitHub: github.com/[username]/nazar-app
-- Devpost: kiroween.devpost.com
-- Demo: nazar.app
-
-**Voiceover**:
-> "Thank you. Watch us on Devpost."
-
-**Music**: Uplifting, fade out
-
----
-
-## 📋 PRODUCTION CHECKLIST
-
-### Pre-Recording
-- [ ] Seed database with 50+ reports
-- [ ] Create 3 fake users for SOS demo
-- [ ] Generate traffic jam with 50 fake users
-- [ ] Test all features work smoothly
-- [ ] Prepare stable internet connection
-- [ ] Clear browser cache
-- [ ] Set up screen recording (OBS, QuickTime, or Loom)
-
-### Recording Setup
-- [ ] Screen resolution: 1920x1080 (Full HD)
-- [ ] Frame rate: 60fps
-- [ ] Audio: Clear mic, no background noise
-- [ ] Remove personal info from screen
-- [ ] Close unnecessary tabs/apps
-- [ ] Disable notifications
-
-### Recording Sections
-- [ ] Record each section separately (easier to edit)
-- [ ] Do 2-3 takes of each section
-- [ ] Record voice-over separately (cleaner audio)
-- [ ] Capture B-roll footage (phone, bike, street)
-
-### Post-Production
-- [ ] Edit in Premiere Pro / Final Cut / DaVinci Resolve
-- [ ] Add text overlays (Montserrat or Poppins font)
-- [ ] Background music (royalty-free: Epidemic Sound, Artlist)
-- [ ] Color grade for consistency
-- [ ] Add transitions (keep it simple, 0.5s crossfades)
-- [ ] Export: H.264, 1080p, 60fps, 10Mbps bitrate
-
-### Accessibility
-- [ ] Add closed captions (auto-generate, then correct)
-- [ ] Ensure text is readable (high contrast)
-- [ ] Keep text on screen for at least 3 seconds
-- [ ] Use sans-serif fonts (easier to read)
-
----
-
-## 🎨 VISUAL STYLE GUIDE
-
-### Colors
-- **Primary**: Red (#dc2626) for SOS, alerts
-- **Secondary**: Yellow (#f59e0b) for warnings, garbage
-- **Accent**: Orange (#ea580c) for traffic, jams
-- **Background**: White/Light grey
-- **Text**: Dark grey (#1f2937)
-
-### Typography
-- **Headings**: Poppins Bold
-- **Body**: Inter Regular
-- **Code/Technical**: JetBrains Mono
-
-### Animations
-- **Fast**: UI interactions (0.2s)
-- **Medium**: Transitions (0.5s)
-- **Slow**: Dramatic reveals (1s)
-
-### Music
-- **Sections 1-2** (Problem): Tense, minor key
-- **Sections 3-7** (Solution): Uplifting, major key
-- **Section 8** (Tech): Electronic, modern
-- **Section 9** (Impact): Inspirational, strings
-
----
-
-## 📊 METRICS TO SHOW
-
-### On-Screen Numbers
-- "200M+ two-wheeler riders"
-- "< 10 seconds to report"
-- "3+ confirmations = verified"
-- "< 3 seconds SOS response"
-- "Updates every 30 seconds"
-- "100+ pages of specs"
-- "5-day hackathon build"
-
-### Visual Proof
-- Real map with 50+ markers
-- Leaderboard with 10 users
-- SOS SMS actually sent
-- Officer dashboard with live jam
-- Tests passing in Kiro
-
----
-
-## 🗣️ VOICE-OVER TIPS
-
-### Tone
-- **Confident**, not arrogant
-- **Clear**, not robotic
-- **Paced**, not rushed (aim for 150-160 words/minute)
-
-### Pauses
-- After questions: 0.5s
-- After key points: 1s
-- Between sections: 1.5s
-
-### Emphasis
-- Numbers ("200 million")
-- Key features ("one tap")
-- Differentiators ("India-first")
-
-### Recording
-- Use pop filter
-- Record in quiet room
-- Do warm-up takes
-- Stay hydrated
-- Re-record unclear parts
-
----
-
-## 🎥 B-ROLL FOOTAGE
-
-### Needed Shots (If Using Real Footage)
-- [ ] Busy Indian street (establish shot)
-- [ ] Two-wheeler rider POV
-- [ ] Pothole close-up
-- [ ] Phone mounted on bike
-- [ ] Person using app (over-the-shoulder)
-- [ ] Ward office exterior (government building)
-- [ ] Traffic police on duty
-
-### Stock Footage Sources
-- Pexels (free)
-- Unsplash (photos)
-- Pixabay (free videos)
-- Storyblocks (paid, high quality)
-
----
-
-## ✅ FINAL CHECKS
-
-### Before Submission
-- [ ] Video length: 2:45 - 3:20 (within 3-minute limit)
-- [ ] Audio levels: -12dB to -6dB (not clipping)
-- [ ] Captions synced correctly
-- [ ] All text overlays spelled correctly
-- [ ] Links in end screen are clickable (if platform supports)
-- [ ] File size: < 500MB (Devpost limit)
-- [ ] File format: MP4 (H.264)
-- [ ] Thumbnail: Eye-catching (1280x720)
-
-### Test Viewing
-- [ ] Watch on mute (captions should convey message)
-- [ ] Watch on mobile (readable on small screen?)
-- [ ] Watch at 1.5x speed (still comprehensible?)
-- [ ] Get feedback from 2-3 people
-
----
-
-## 🏆 WINNING ELEMENTS
-
-### What Judges Look For
-1. **Clear problem statement** ✓ (200M riders)
-2. **Innovative solution** ✓ (All-in-one app)
-3. **Working prototype** ✓ (Fully functional demo)
-4. **Technical depth** ✓ (Kiro + AWS integration)
-5. **Real-world impact** ✓ (India-first, civic engagement)
-6. **Hackathon requirements** ✓ (Kiro visible, specs, hooks)
-
-### Competitive Advantages
-- **Kiroween category fit**: Frankenstein (stitching multiple systems)
-- **Sponsor integration**: AWS prominently featured
-- **Social impact**: 200M+ potential users
-- **Government tie-in**: Swachh Bharat Mission
-- **Scalability**: One config change for global expansion
-
----
-
-**Demo Video Version**: 1.0  
-**Last Updated**: November 29, 2026  
-**Estimated Production Time**: 8-10 hours
+## Words to avoid on camera
+
+- "Alerts the police", "help is on the way", "SMS sent automatically", "live tracking",
+  "recording starts": the app does none of these.
+- Any AWS service: none is wired.
+- "Built entirely with Kiro": git shows Claude Code co-wrote most commits
+  (see `docs/HOW-WE-USED-KIRO.md`).
+- Road width or lane counts: the rating uses the OpenStreetMap road class only.

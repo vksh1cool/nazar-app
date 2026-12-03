@@ -1,16 +1,18 @@
 # Nazar - The City's Third Eye
 
-An India-first civic reporting and personal safety PWA. Report potholes, garbage and traffic jams, get spoken hazard alerts while riding, and trigger an SOS that calls 112 in one tap.
+An India-first civic reporting and personal safety PWA. Riders report potholes, garbage and traffic jams, the app rates each road, speaks short alerts before a hazard, and has an SOS that dials 112.
 
-Built for the Kiroween 2026 hackathon with Kiro AI.
+Built for the Kiroween 2026 hackathon. Kiro specs, steering and hooks are in `.kiro/`; [docs/HOW-WE-USED-KIRO.md](./docs/HOW-WE-USED-KIRO.md) says what else was used.
 
 ## Features
 
-- **Civic map** - report potholes, garbage and jams with a photo and GPS location. Reports become verified after 3 community confirmations.
-- **Drive Mode** - voice alerts in English or Hindi for verified hazards ahead ("Pothole on the left in 80 meters").
-- **SOS** - 5-second cancellable countdown, then calls 112, sounds a siren and shares your location with trusted contacts.
-- **Street map** - MapLibre GL + OpenFreeMap (keyless, OpenStreetMap data): street names, road classes, one-way arrows, flyovers. Clustered pins: grey unverified, red confirmed. Day and night styles; falls back to a simple radar view if the map cannot load.
-- **Offline-first** - reports are cached, and new reports queue while offline and sync automatically.
+- **Street map** - MapLibre GL on OpenFreeMap (open source, OpenStreetMap data, no API key). Grey pins are unverified, red pins are confirmed. Light and dark; a simple radar view if the map cannot load.
+- **Road rating** - each stretch of road gets a 0-100 Road Score from rider pothole reports per km, the OpenStreetMap road class and the surface, shown in five bands: Excellent, Good, Average, Poor, Very poor. Tap a road for the reasons. Roads with no reports stay unrated.
+- **Report** - pothole, garbage or jam with a photo and GPS. Verified after 3 confirmations. Photos are resized and EXIF-stripped.
+- **Drive Mode** - a soft chime and one short line before a verified hazard ahead ("Pothole in 90 metres."), English or Hindi, using the most natural voice on the device. It speaks alerts only. A demo ride shows it on a laptop.
+- **SOS** - 5-second cancellable countdown, then opens the dialer with 112, sounds a siren and prepares an SMS with your location to your SOS contacts. You press call and send; nothing is sent automatically.
+- **Officer screen (demo)** - worst-rated roads and simulated jam alerts. Demo data only; it reaches no real officer.
+- **Light** - plain UI, no web fonts, Lite mode (auto on low-spec phones), offline queue that syncs later.
 
 ## Quick start
 
