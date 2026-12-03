@@ -35,7 +35,7 @@ import { UI_TEXT } from '../../lib/roads/roadText';
 import { toHazardFeatures, toPointFeatures } from '../../lib/geo/hazardsGeoJSON';
 import { driveZoom, radiusToZoom, snapRadius, zoomToRadius } from '../../lib/geo/viewport';
 import { calculateDistance } from '../../utils/geo';
-import { MAP_CONFIG } from '../../utils/constants';
+import { MAP_CONFIG, ROAD_CONFIG } from '../../utils/constants';
 import { cx } from '../../utils/cx';
 import { loadStyle, type MapTheme } from './mapStyle';
 import { INTERACTIVE_LAYERS } from './hazardLayers';
@@ -620,13 +620,27 @@ export default function NazarMap({
             />
           ) : (
             roadsOn &&
-            ratedCount > 0 && (
+            (ratedCount > 0 ? (
               <RoadLegend
                 theme={theme}
                 lang={lang}
                 className={box.desktop ? 'bottom-4 left-[396px]' : 'bottom-[calc(152px+max(1rem,env(safe-area-inset-bottom)))] left-3'}
               />
-            )
+            ) : (
+              // Ratings only extract at z14+: say so instead of a silent, empty toggle.
+              radiusToZoom(viewRadius, center.lat, usablePx) < ROAD_CONFIG.minExtractZoom && (
+                <button
+                  type="button"
+                  onClick={() => setViewRadius(MAP_CONFIG.viewRadii[0])}
+                  className={cx(
+                    'absolute z-controls h-11 whitespace-nowrap rounded-full bg-surface px-3 text-xs font-medium text-ink shadow-overlay ring-1 ring-line',
+                    box.desktop ? 'bottom-4 left-[396px]' : 'bottom-[calc(152px+max(1rem,env(safe-area-inset-bottom)))] left-3'
+                  )}
+                >
+                  {UI_TEXT[lang].zoomIn}
+                </button>
+              )
+            ))
           )}
 
           <div

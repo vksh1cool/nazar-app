@@ -44,6 +44,7 @@ export const UI_TEXT = {
     openRoute: 'Open route',
     confirmed: 'confirmed',
     legend: 'Road rating',
+    zoomIn: 'Zoom in to see road ratings',
   },
   hi: {
     toggleOn: 'सड़क रेटिंग चालू',
@@ -55,6 +56,7 @@ export const UI_TEXT = {
     openRoute: 'रास्ता खोलें',
     confirmed: 'पुष्ट',
     legend: 'सड़क रेटिंग',
+    zoomIn: 'सड़क रेटिंग देखने के लिए ज़ूम इन करें',
   },
 } as const;
 
