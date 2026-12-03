@@ -1,7 +1,8 @@
 // User state management with Zustand
 
 import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { persist } from 'zustand/middleware';
+import { safeJSONStorage } from '../lib/app/safeStorage';
 import type { User, TrustedContact, UserRole } from '../types';
 import { generateId } from '../utils/helpers';
 import { speechService, type VoiceLanguage } from '../services/speech.service';
@@ -117,29 +118,7 @@ export const useUserStore = create<UserState>()(
       name: 'nazar-user-storage',
       // A full or blocked localStorage must not throw out of set(): the in-memory
       // state still updates and the next successful write saves it.
-      storage: createJSONStorage(() => ({
-        getItem: (key) => {
-          try {
-            return localStorage.getItem(key);
-          } catch {
-            return null;
-          }
-        },
-        setItem: (key, value) => {
-          try {
-            localStorage.setItem(key, value);
-          } catch {
-            /* quota or private mode: keep the session copy */
-          }
-        },
-        removeItem: (key) => {
-          try {
-            localStorage.removeItem(key);
-          } catch {
-            /* ignore */
-          }
-        },
-      })),
+      storage: safeJSONStorage,
     }
   )
 );

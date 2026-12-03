@@ -13,7 +13,10 @@ const timeOf = (ms: number) =>
   new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
 
 export function WorstRoads({ limit = 10 }: { limit?: number }) {
-  const rated = useRoadRatingStore((s) => s.rated);
+  const live = useRoadRatingStore((s) => s.rated);
+  const lastWorst = useRoadRatingStore((s) => s.lastWorst);
+  // After a reload the live list is empty until the map runs again: show the saved worst roads.
+  const rated = live.length ? live : lastWorst;
   const updatedAt = useRoadRatingStore((s) => s.updatedAt);
   const lang = useUserStore((s) => s.prefs.voiceLanguage);
   const t = UI_TEXT[lang];
