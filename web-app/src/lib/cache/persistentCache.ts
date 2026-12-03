@@ -107,12 +107,17 @@ export class PersistentCache<V> implements Cache<V> {
     try {
       this.storage.setItem(fullKey, raw);
     } catch {
-      // Most likely QuotaExceededError: drop expired + oldest entries and retry once.
-      this.evictForSpace(fullKey);
-      try {
-        this.storage.setItem(fullKey, raw);
-      } catch {
-        // Give up silently; the memory tier still serves this session.
+      // Most likely QuotaExceededError: drop the disposable copies and retry, then
+      // this namespace's expired and oldest entries and retry once more.
+      for (const evict of [() => this.evictDisposable(fullKey), () => this.evictOwn(fullKey)]) {
+        evict();
+        try {
+          this.storage.setItem(fullKey, raw);
+          return;
+        } catch {
+          // Still full; the next step frees more. If none is left the memory tier
+          // still serves this session.
+        }
       }
     }
   }
@@ -161,19 +166,21 @@ export class PersistentCache<V> implements Cache<V> {
     }
   }
 
-  /**
-   * Free space for `keepFullKey`: first the disposable namespaces (copies that can be
-   * refetched), then expired entries here, then the oldest half of the rest. The key
-   * being written is never deleted, so a single-key namespace (the mock server's state,
-   * the outbox) cannot wipe itself.
-   */
-  private evictForSpace(keepFullKey: string): void {
+  /** Copies that can be refetched (area lists, place names) go first, whoever is writing. */
+  private evictDisposable(keepFullKey: string): void {
     for (const ns of DISPOSABLE_NAMESPACES) {
       for (const raw of this.rawKeys(`${ROOT_PREFIX}${ns}:`)) {
         if (raw !== keepFullKey) this.removeRaw(raw);
       }
     }
+  }
 
+  /**
+   * Expired entries here, then the oldest half of the rest. Never the key being
+   * written, and never the only other entry, so a single-key namespace (the mock
+   * server's state, the outbox) cannot wipe itself.
+   */
+  private evictOwn(keepFullKey: string): void {
     const now = this.clock();
     const live: Array<{ key: string; storedAt: number }> = [];
 
@@ -185,6 +192,7 @@ export class PersistentCache<V> implements Cache<V> {
       else live.push({ key, storedAt: entry.storedAt });
     }
 
+    if (live.length <= 1) return;
     live.sort((a, b) => a.storedAt - b.storedAt);
     for (const { key } of live.slice(0, Math.ceil(live.length / 2))) this.delete(key);
   }
