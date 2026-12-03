@@ -92,3 +92,48 @@ export const VOICE_CONFIG = {
 export const DATA_SOURCE: 'mock' | 'http' = import.meta.env.VITE_DATA_SOURCE === 'http' ? 'http' : 'mock';
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 export const DEBUG = import.meta.env.VITE_DEBUG_MODE === 'true';
+
+/**
+ * Road rating: 0-100 Road Score per stretch of road, from rider reports
+ * (docs/specs-2026-12-03/ROAD-QUALITY-SPEC.md, sections 3 and 4.1). All thresholds live here.
+ * "Size" is the OSM road class from the map tiles; width and lanes are not in the data.
+ */
+export const ROAD_CONFIG = {
+  matchRadiusM: 18,
+  tieBreakM: 3,
+  maxReportAccuracyM: 50,
+  chunkM: 400,
+  minChunkM: 60,
+  minLengthForDensityM: 200,
+  maxAgeDays: 90, // same as REPORT_CONFIG.autoResolveAfterDays
+  fullWeightDays: 30,
+  oldWeight: 0.4,
+  unverifiedWeight: 0.5,
+  extraPerConfirmation: 0.1,
+  maxTrust: 1.5,
+  potholePenalty: 8, // per weighted pothole per km, times k
+  potholeCap: 80,
+  unpavedPenalty: 20,
+  trackPenalty: 10,
+  garbagePenalty: 5,
+  garbageCap: 10,
+  openIssueCap: 84,
+  bandFloors: [85, 70, 50, 30] as const, // Excellent, Good, Average, Poor; below = Very poor
+  /**
+   * The only colours the rating adds: 5 muted band swatches, used on road lines and the legend
+   * only. Index 0 Excellent ... 4 Very poor. Blue (good) to rust (bad) stays apart for
+   * red-green colour blindness; on dark, worse = brighter.
+   */
+  bandColors: {
+    day: ['#4e86a3', '#93b5c6', '#b59a5f', '#d4884a', '#9a4519'],
+    night: ['#6d9cb3', '#4a6b7c', '#9d8c66', '#d68650', '#f0a674'],
+  } as const,
+  minExtractZoom: 14, // tiles carry stable way ids only at z14
+  minShowZoom: 12, // hide the lines on the city overview: calmer map
+  computeEveryMs: 1000,
+  computeEveryMsLowEnd: 2500,
+  driveComputeEveryMs: 5000,
+  maxCachedSegments: 4000,
+  demoSnapM: 300,
+  ahead: { lookM: 2000, coneDeg: 40, minSpeedKmh: 15, minPotholes: 2, rearmM: 1000, rearmMs: 10 * 60_000 },
+} as const;
