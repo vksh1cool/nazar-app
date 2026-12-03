@@ -5,6 +5,7 @@ import { useUserStore } from '../store/userStore';
 import { toast } from '../store/toastStore';
 import { speechService } from '../services/speech.service';
 import { locationService } from '../services/location.service';
+import { bumpOutcome } from '../lib/demo/bump';
 
 /** A bump this close to a known pothole confirms it instead of adding a duplicate. */
 const BUMP_MATCH_RADIUS_M = 25;
@@ -28,9 +29,20 @@ export function useSimulateBump() {
     const userId = user?.id ?? 'anonymous';
     const known = getNearbyReports(fix, BUMP_MATCH_RADIUS_M, (r) => r.type === 'pothole')[0];
     if (known) {
-      if (!known.item.confirmedBy.includes(userId)) verifyReport(known.item.id, userId);
-      toast.success('Bump matched a known pothole', 'Counted as a confirmation.');
-      void speechService.saySystem('bumpMatched');
+      const outcome = bumpOutcome(known.item, userId);
+      if (outcome === 'confirm') {
+        verifyReport(known.item.id, userId);
+        toast.success('Bump matched a known pothole', 'Counted as a confirmation.');
+        void speechService.saySystem('bumpMatched');
+      } else {
+        // Your own report, or one you already confirmed: no extra vote.
+        toast.info(
+          'Bump matched a known pothole',
+          outcome === 'own'
+            ? 'You reported this one, so it needs other riders to confirm it.'
+            : 'You already confirmed this one.'
+        );
+      }
     } else {
       addReport({
         type: 'pothole',
