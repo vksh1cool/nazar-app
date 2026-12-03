@@ -1,44 +1,43 @@
 // Traffic officer screen (demo): jam alerts raised by crowd detection.
 
-import { ArrowLeft, Car, CircleCheck, MapPin, ShieldCheck } from 'lucide-react';
+import { Car, CircleCheck, ExternalLink, MapPin, ShieldCheck, User } from 'lucide-react';
 import { useDemoStore } from '../../store/demoStore';
+import { useUserStore } from '../../store/userStore';
 import { formatTimestamp } from '../../utils/helpers';
 import { Button } from '../ui/Button';
 
 export function OfficerView() {
   const alerts = useDemoStore((s) => s.alerts);
   const acknowledge = useDemoStore((s) => s.acknowledge);
-  const setOfficerOpen = useDemoStore((s) => s.setOfficerOpen);
+  const setRole = useUserStore((s) => s.setRole);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <main
       aria-labelledby="officer-title"
-      className="fixed inset-0 z-sheet flex animate-fade-in flex-col overflow-y-auto bg-slate-900 px-4 pb-8 pt-[max(1rem,env(safe-area-inset-top))] text-white"
+      className="absolute inset-0 z-map flex animate-fade-in flex-col overflow-y-auto bg-slate-900 px-4 pb-28 pt-[max(1rem,env(safe-area-inset-top))] text-white"
     >
       <div className="mx-auto w-full max-w-md">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setOfficerOpen(false)}
-            className="grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/15"
-            aria-label="Back to citizen app"
-          >
-            <ArrowLeft size={20} aria-hidden />
-          </button>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h2 id="officer-title" className="flex items-center gap-2 text-xl font-bold">
               <ShieldCheck size={20} className="text-sky-400" aria-hidden />
               Traffic officer
             </h2>
             <p className="text-sm text-slate-400">Demo screen · simulated alerts</p>
           </div>
+          <button
+            type="button"
+            onClick={() => setRole('citizen')}
+            className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/15"
+          >
+            <User size={16} aria-hidden />
+            Citizen mode
+          </button>
         </div>
 
         {alerts.length === 0 ? (
           <p className="mt-10 rounded-2xl bg-white/5 p-5 text-center text-slate-300">
-            No alerts yet. Run "Simulate traffic jam" from the demo tools.
+            No alerts yet. In citizen mode, run "Simulate traffic jam" from Profile, Demo.
           </p>
         ) : (
           <ul className="mt-6 space-y-3" aria-live="polite">
@@ -67,6 +66,15 @@ export function OfficerView() {
                   <MapPin size={14} aria-hidden />
                   {a.location.lat.toFixed(5)}, {a.location.lng.toFixed(5)}
                 </p>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${a.location.lat},${a.location.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-sky-300 hover:text-sky-200"
+                >
+                  <ExternalLink size={14} aria-hidden />
+                  Open route
+                </a>
                 {a.status === 'new' && (
                   <Button className="mt-4" fullWidth onClick={() => acknowledge(a.id)}>
                     Acknowledge and send a unit
@@ -77,6 +85,6 @@ export function OfficerView() {
           </ul>
         )}
       </div>
-    </div>
+    </main>
   );
 }

@@ -62,6 +62,11 @@ export const SOS_CONFIG = {
   sessionDuration: 60 * 60, // 1 hour
 };
 
+export const ROLE_CONFIG = {
+  /** Demo gate for officer mode. Shown under the input: this is a demo, not security. */
+  demoOfficerCode: '1120',
+};
+
 export const POINTS = {
   reportSubmitted: 10,
   reportVerified: 20,

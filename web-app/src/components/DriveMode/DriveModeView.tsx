@@ -1,13 +1,13 @@
 // Drive Mode: glanceable, high-contrast UI for riders with a mounted phone.
 
 import { Suspense, useEffect, useState } from 'react';
-import { Activity, Bell, CircleCheck, Navigation, Satellite, TriangleAlert, Volume2 } from 'lucide-react';
+import { Activity, Bell, CircleCheck, Navigation, Satellite, TriangleAlert } from 'lucide-react';
 import { useDriveAlerts } from '../../hooks/useDriveAlerts';
 import { getNearbyReports, useMapStore } from '../../store/mapStore';
 import { useUserStore } from '../../store/userStore';
 import { toast } from '../../store/toastStore';
 import { useDemoStore } from '../../store/demoStore';
-import { speechService, type VoiceLanguage } from '../../services/speech.service';
+import { speechService } from '../../services/speech.service';
 import { locationService } from '../../services/location.service';
 import { formatDistance } from '../../utils/geo';
 import { cx } from '../../utils/cx';
@@ -68,13 +68,11 @@ function useSimulateBump() {
 
 export function DriveModeView() {
   const { speedKmh, heading, nearby, lastAlert, alertsGiven, error } = useDriveAlerts();
-  const [language, setLanguage] = useState<VoiceLanguage>(speechService.getLanguage());
   const [showAlert, setShowAlert] = useState(false);
   const accuracy = locationService.getLastFix()?.accuracy;
   const simulateBump = useSimulateBump();
   // Drive Mode keeps working without the street map (voice is the main channel).
   const [mapOk, setMapOk] = useState(hasWebGL);
-  const riding = useDemoStore((s) => s.riding);
 
   // Leaving Drive Mode by any route ends a demo ride and hands GPS back.
   useEffect(() => () => useDemoStore.getState().stopDemoRide(), []);
@@ -88,13 +86,6 @@ export function DriveModeView() {
     );
     return () => clearTimeout(timer);
   }, [lastAlert]);
-
-  const changeLanguage = (lang: VoiceLanguage) => {
-    setLanguage(lang);
-    if (lang === speechService.getLanguage()) return;
-    speechService.setLanguage(lang);
-    void speechService.saySystem('langSwitched');
-  };
 
   const speeding = speedKmh > SPEED_WARNING_KMH;
   const alertMeta = lastAlert ? REPORT_TYPE_META[lastAlert.type] : null;
@@ -114,37 +105,10 @@ export function DriveModeView() {
           <Satellite size={16} aria-hidden />
           {error ? error : accuracy !== undefined ? `GPS ±${Math.round(accuracy)} m` : 'Searching for GPS...'}
         </span>
-        {riding && (
-          <span className="inline-flex h-9 items-center rounded-full bg-sky-500/20 px-3 text-sm font-semibold text-sky-200">
-            Demo ride
-          </span>
-        )}
         <span className="inline-flex h-9 items-center gap-1.5 rounded-full bg-white/10 px-3 text-sm font-medium text-zinc-200">
           <Bell size={16} aria-hidden />
           {alertsGiven} {alertsGiven === 1 ? 'alert' : 'alerts'}
         </span>
-        <div
-          role="radiogroup"
-          aria-label="Voice alert language"
-          className="ml-auto flex items-center rounded-full bg-white/10 p-1"
-        >
-          <Volume2 size={16} className="mx-2 text-zinc-400" aria-hidden />
-          {(['en', 'hi'] as const).map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              role="radio"
-              aria-checked={language === lang}
-              onClick={() => changeLanguage(lang)}
-              className={cx(
-                'h-7 rounded-full px-3 text-xs font-bold uppercase transition-colors',
-                language === lang ? 'bg-white text-zinc-900' : 'text-zinc-300 hover:text-white'
-              )}
-            >
-              {lang === 'en' ? 'EN' : 'हि'}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* Road map with speed, heading and slow-down on top */}

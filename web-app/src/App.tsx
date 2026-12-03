@@ -9,16 +9,17 @@ import { DriveModeView } from './components/DriveMode/DriveModeView';
 import { AppHeader } from './components/Layout/AppHeader';
 import { Toaster } from './components/ui/Toaster';
 import { OfficerView } from './components/Demo/OfficerView';
-import { useDemoStore } from './store/demoStore';
 import { useMapStore, initReportsSync } from './store/mapStore';
 import { useUserStore } from './store/userStore';
 import { useSOSStore } from './store/sosStore';
-import { toast } from './store/toastStore';
+import { speechService } from './services/speech.service';
 import { checkBrowserSupport, generateId } from './utils/helpers';
+import { toast } from './store/toastStore';
 
 function useBootstrap() {
   const user = useUserStore((s) => s.user);
   const setUser = useUserStore((s) => s.setUser);
+  const voiceLanguage = useUserStore((s) => s.prefs.voiceLanguage);
   const center = useMapStore((s) => s.center);
   const loadReportsAround = useMapStore((s) => s.loadReportsAround);
 
@@ -28,6 +29,9 @@ function useBootstrap() {
       setUser({ id: generateId(), role: 'citizen', name: 'Demo User', trustedContacts: [], points: 0 });
     }
   }, [user, setUser]);
+
+  // The saved voice language applies from the first alert.
+  useEffect(() => speechService.setLanguage(voiceLanguage), [voiceLanguage]);
 
   // Missing capabilities degrade features; they never block the app (SOS must stay usable).
   useEffect(() => {
@@ -50,13 +54,27 @@ function App() {
   useBootstrap();
   const driveMode = useMapStore((s) => s.driveMode);
   const sosActive = useSOSStore((s) => s.isActive);
-  const officerOpen = useDemoStore((s) => s.officerOpen);
+  const role = useUserStore((s) => s.user?.role);
+
+  // Officer mode: the inbox is Home. SOS stays on every screen.
+  if (role === 'officer') {
+    return (
+      <div className="relative h-full w-full overflow-hidden">
+        <OfficerView />
+        <div className="safe-bottom pointer-events-none absolute inset-x-0 bottom-0 z-dock flex justify-end px-3 pt-3">
+          <SOSButton />
+        </div>
+        {sosActive && <SOSOverlay />}
+        <Toaster />
+      </div>
+    );
+  }
 
   return (
     <div className="relative h-full w-full overflow-hidden">
       {driveMode ? <DriveModeView /> : <MapView />}
 
-      <AppHeader tone={driveMode ? 'dark' : 'light'} />
+      <AppHeader />
 
       {!driveMode && <ReportsPanel variant="sidebar" className="hidden md:flex" />}
 
@@ -70,7 +88,6 @@ function App() {
       </div>
 
       {!driveMode && <ReportDetailsSheet />}
-      {officerOpen && <OfficerView />}
       {sosActive && <SOSOverlay />}
       <Toaster />
     </div>

@@ -1,13 +1,42 @@
-import { Award, Eye } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, Navigation, Square } from 'lucide-react';
 import { useUserStore } from '../../store/userStore';
-import { DriveModeToggle } from '../DriveMode/DriveModeToggle';
+import { useMapStore } from '../../store/mapStore';
+import { useDemoStore } from '../../store/demoStore';
+import { speechService } from '../../services/speech.service';
 import { SyncStatus } from './SyncStatus';
-import { DemoMenu } from '../Demo/DemoMenu';
+import { ProfileSheet } from '../Profile/ProfileSheet';
+import { Button } from '../ui/Button';
 import { cx } from '../../utils/cx';
 
-export function AppHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
+function initials(name: string | undefined): string {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'G';
+  return parts
+    .slice(0, 2)
+    .map((p) => p.charAt(0).toUpperCase())
+    .join('');
+}
+
+/** Header: logo, sync state, Drive (or Stop while driving) and the profile. */
+export function AppHeader() {
   const user = useUserStore((s) => s.user);
-  const dark = tone === 'dark';
+  const driveMode = useMapStore((s) => s.driveMode);
+  const setDriveMode = useMapStore((s) => s.setDriveMode);
+  const riding = useDemoStore((s) => s.riding);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const dark = driveMode;
+
+  const startDrive = () => {
+    // Inside the tap, so mobile browsers allow the chime and the voice.
+    speechService.prime();
+    setDriveMode(true);
+  };
+
+  const stopDrive = () => {
+    useDemoStore.getState().stopDemoRide();
+    setDriveMode(false);
+  };
 
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-controls p-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
@@ -35,23 +64,43 @@ export function AppHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
         </div>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <SyncStatus className="hidden sm:inline-flex" />
-          <DriveModeToggle tone={tone} />
-          <span
-            className={cx(
-              'hidden h-9 items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold tabular sm:inline-flex',
-              dark ? 'bg-white/10 text-white' : 'bg-amber-50 text-amber-800'
-            )}
-            title="Civic points"
-          >
-            <Award size={16} aria-hidden />
-            {user?.points ?? 0}
-            <span className="sr-only">points</span>
-          </span>
-          <DemoMenu dark={dark} />
+          {driveMode ? (
+            <>
+              {riding && (
+                <span className="inline-flex h-8 items-center rounded-full bg-white/10 px-3 text-xs font-semibold text-zinc-200">
+                  Demo ride
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={stopDrive}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-zinc-800 px-5 text-base font-semibold text-white ring-1 ring-white/15 hover:bg-zinc-700"
+              >
+                <Square size={16} fill="currentColor" aria-hidden />
+                Stop
+              </button>
+            </>
+          ) : (
+            <>
+              <SyncStatus className="hidden sm:inline-flex" />
+              <Button size="sm" icon={Navigation} onClick={startDrive}>
+                Drive
+              </Button>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(true)}
+                className="grid h-9 w-9 place-items-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-900 ring-1 ring-zinc-200 hover:bg-zinc-200"
+                aria-label="Profile and settings"
+                aria-haspopup="dialog"
+              >
+                {initials(user?.name)}
+              </button>
+            </>
+          )}
         </div>
       </div>
-      <SyncStatus className="pointer-events-auto mt-2 sm:hidden" />
+      {!driveMode && <SyncStatus className="pointer-events-auto mt-2 sm:hidden" />}
+      {profileOpen && <ProfileSheet onClose={() => setProfileOpen(false)} />}
     </header>
   );
 }

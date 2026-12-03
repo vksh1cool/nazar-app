@@ -38,14 +38,12 @@ interface DemoState {
   riders: RiderSample[];
   simulating: boolean;
   alerts: JamAlert[];
-  officerOpen: boolean;
   /** A simulated rider is driving Drive Mode (real GPS is ignored). */
   riding: boolean;
   startDemoRide: (reportedBy: string) => Promise<void>;
   stopDemoRide: () => void;
   startJamSimulation: (around: Coordinates, reportedBy: string) => void;
   acknowledge: (id: string) => void;
-  setOfficerOpen: (open: boolean) => void;
 }
 
 function offset(c: Coordinates, northM: number, eastM: number): Coordinates {
@@ -63,7 +61,6 @@ export const useDemoStore = create<DemoState>((set, get) => ({
   riders: [],
   simulating: false,
   alerts: [],
-  officerOpen: false,
   riding: false,
 
   startDemoRide: async (reportedBy) => {
@@ -193,6 +190,4 @@ export const useDemoStore = create<DemoState>((set, get) => ({
 
   acknowledge: (id) =>
     set({ alerts: get().alerts.map((a) => (a.id === id ? { ...a, status: 'acknowledged' } : a)) }),
-
-  setOfficerOpen: (officerOpen) => set({ officerOpen }),
 }));

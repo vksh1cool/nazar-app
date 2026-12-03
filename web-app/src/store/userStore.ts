@@ -2,15 +2,24 @@
 
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { User, TrustedContact } from '../types';
+import type { User, TrustedContact, UserRole } from '../types';
 import { generateId } from '../utils/helpers';
+import { speechService, type VoiceLanguage } from '../services/speech.service';
+
+export interface UserPrefs {
+  voiceLanguage: VoiceLanguage;
+}
 
 interface UserState {
   // State
   user: User | null;
   isAuthenticated: boolean;
+  prefs: UserPrefs;
 
   // Actions
+  setRole: (role: UserRole) => void;
+  /** Persisted, and applied to the voice at once. */
+  setVoiceLanguage: (lang: VoiceLanguage) => void;
   setUser: (user: User) => void;
   updateUser: (updates: Partial<User>) => void;
   logout: () => void;
@@ -26,8 +35,16 @@ export const useUserStore = create<UserState>()(
       // Initial state
       user: null,
       isAuthenticated: false,
+      prefs: { voiceLanguage: 'en' },
 
       // Actions
+      setRole: (role) => set((state) => ({ user: state.user ? { ...state.user, role } : null })),
+
+      setVoiceLanguage: (voiceLanguage) => {
+        speechService.setLanguage(voiceLanguage);
+        set((state) => ({ prefs: { ...state.prefs, voiceLanguage } }));
+      },
+
       setUser: (user) => set({ user, isAuthenticated: true }),
 
       updateUser: (updates) => {
