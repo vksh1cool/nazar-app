@@ -13,7 +13,7 @@ export default {
         line: v('line'),
         ink: { DEFAULT: v('ink'), 2: v('ink-2'), 3: v('ink-3') },
         accent: v('accent'),
-        danger: { DEFAULT: v('danger'), soft: v('danger-soft') },
+        danger: { DEFAULT: v('danger'), soft: v('danger-soft'), ink: v('danger-ink') },
       },
       fontFamily: {
         sans: ['system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'Noto Sans', 'Helvetica Neue', 'Arial', 'sans-serif'],

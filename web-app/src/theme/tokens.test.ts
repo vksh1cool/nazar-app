@@ -10,6 +10,7 @@ const triplet = (hex: string) =>
 const VARS: Record<string, keyof typeof LIGHT> = {
   canvas: 'canvas', surface: 'surface', subtle: 'subtle', line: 'line',
   ink: 'ink', 'ink-2': 'ink2', 'ink-3': 'ink3', accent: 'accent', danger: 'danger', 'danger-soft': 'dangerSoft',
+  'danger-ink': 'dangerInk',
 };
 /** Reads `--name: r g b;` pairs from the first block matching the selector. */
 function block(selector: string): Record<string, string> {

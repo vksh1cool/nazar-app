@@ -9,10 +9,11 @@ export const LIGHT = {
   line: '#e4e4e7',
   ink: '#18181b',
   ink2: '#52525b',
-  ink3: '#71717a',
+  ink3: '#6b6b73', // 4.9:1 on canvas, 4.6:1 on subtle (AA)
   accent: '#1d4ed8',
   danger: '#dc2626',
   dangerSoft: '#fef2f2',
+  dangerInk: '#b91c1c', // red text; danger stays for fills
 } as const;
 
 export const DARK = {
@@ -26,6 +27,7 @@ export const DARK = {
   accent: '#2563eb',
   danger: '#dc2626',
   dangerSoft: '#450a0a',
+  dangerInk: '#f87171',
 } as const;
 
 /** Map-only colours (same in day and night styles). */

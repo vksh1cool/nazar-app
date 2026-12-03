@@ -7,8 +7,8 @@ import { Plus, X } from 'lucide-react';
 import { useUserStore } from '../../store/userStore';
 import type { TrustedContact } from '../../types';
 import { Button } from '../ui/Button';
+import { MAX_TRUSTED_CONTACTS, isPlausiblePhone, normalisePhone } from './TrustedContactsForm.rules';
 
-export const MAX_TRUSTED_CONTACTS = 5;
 const NO_CONTACTS: TrustedContact[] = [];
 
 interface Draft {
@@ -17,18 +17,6 @@ interface Draft {
 }
 
 const emptyDraft = (): Draft => ({ name: '', phone: '' });
-
-/** Keeps a leading + and the digits. */
-export function normalisePhone(raw: string): string {
-  const trimmed = raw.trim();
-  const digits = trimmed.replace(/\D/g, '');
-  return trimmed.startsWith('+') ? `+${digits}` : digits;
-}
-
-export function isPlausiblePhone(raw: string): boolean {
-  const digits = raw.replace(/\D/g, '');
-  return digits.length >= 10 && digits.length <= 15;
-}
 
 const inputClass =
   'h-11 w-full min-w-0 rounded-xl px-3 text-base ring-1 ring-inset ring-line placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-accent';
@@ -136,7 +124,7 @@ export function TrustedContactsForm({
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-danger">
+        <p role="alert" className="text-sm text-danger-ink">
           {error}
         </p>
       )}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isPlausiblePhone, normalisePhone } from './TrustedContactsForm';
+import { isPlausiblePhone, normalisePhone } from './TrustedContactsForm.rules';
 
 describe('SOS contact phone checks', () => {
   it('keeps a leading plus and the digits', () => {

@@ -172,7 +172,7 @@ function FilterChips({ counts }: { counts: Record<ReportType | 'all', number> })
           >
             {dot && <span className="h-2 w-2 rounded-full" style={{ background: dot }} aria-hidden />}
             {label}
-            <span className={cx('tabular', active ? 'text-ink-3' : 'text-ink-3')}>{counts[value]}</span>
+            <span className={cx('tabular', active ? 'text-white' : 'text-ink-2')}>{counts[value]}</span>
           </button>
         );
       })}

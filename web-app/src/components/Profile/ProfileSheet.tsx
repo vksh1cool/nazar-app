@@ -164,7 +164,7 @@ export function ProfileSheet({ onClose }: { onClose: () => void }) {
                 />
                 <p
                   id="officer-code-hint"
-                  className={cx('mt-1 text-xs', codeError ? 'text-danger' : 'text-ink-2')}
+                  className={cx('mt-1 text-xs', codeError ? 'text-danger-ink' : 'text-ink-2')}
                 >
                   {codeError ? 'Wrong code. Mode not changed.' : `Demo code: ${ROLE_CONFIG.demoOfficerCode}`}
                 </p>
