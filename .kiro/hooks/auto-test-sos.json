@@ -6,6 +6,7 @@
     "file_patterns": [
       "**/SOS*.tsx",
       "**/SOS*.ts",
+      "**/sos*.ts",
       "**/sos*.service.ts",
       "**/emergency*.ts",
       "**/sms*.service.ts",
