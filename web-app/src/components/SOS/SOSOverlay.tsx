@@ -42,9 +42,14 @@ interface ActiveState {
   locationState: StepState;
   contactsNotified: number;
   contactsState: StepState;
-  /** Prefilled `sms:` link once the location is known. */
+  /** Prefilled `sms:` link; built with or without a location. */
   smsHref?: string;
+  /** Set when the location is a saved fix, not a live one. */
+  lastKnownAt?: number;
 }
+
+/** How long SOS waits for a live fix before it texts the last known one. */
+const LIVE_FIX_WAIT_MS = 8_000;
 
 async function resolveLocation(): Promise<Location> {
   const last = locationService.getLastFix();
@@ -88,39 +93,62 @@ export function SOSOverlay() {
       deactivateSOS();
     }, SOS_CONFIG.sessionDuration * 1000);
 
-    let location: Location;
-    try {
-      location = await resolveLocation();
-    } catch {
-      const cached = locationService.getCachedLocation();
-      if (!cached) {
-        setActive((prev) => prev && { ...prev, locationState: 'failed', contactsState: 'failed' });
-        return;
-      }
-      location = { ...cached, accuracy: 1000 };
-    }
-
-    activateSOS(location, user?.id ?? 'anonymous');
-    // Read after activation: the live session id only exists now.
-    const sessionId = useSOSStore.getState().liveSession?.id;
     // Every saved contact: "verified" only means the user typed it in.
     const contacts = user?.trustedContacts ?? [];
+    let activated = false;
+    let gotLive = false;
+    // A late fix from this run must not attach to a newer SOS.
+    const eventAtStart = useSOSStore.getState().currentEvent?.id;
 
     // The browser cannot send an SMS by itself: the message is prefilled into
     // the phone's SMS app via an `sms:` link (see "Text my location" below).
-    const smsHref = buildSmsHref(
-      contacts.map((c) => c.phone),
-      buildSosMessage(user?.name, location)
-    );
-    if (sessionId) console.info('[sos] session', sessionId);
+    const publish = (location: Location | null, lastKnownAt?: number) => {
+      if (useSOSStore.getState().currentEvent?.id !== eventAtStart) return;
+      if (location && !activated) {
+        activated = true;
+        activateSOS(location, user?.id ?? 'anonymous');
+        // Read after activation: the live session id only exists now.
+        const sessionId = useSOSStore.getState().liveSession?.id;
+        if (sessionId) console.info('[sos] session', sessionId);
+      }
+      setActive((prev) =>
+        prev && {
+          ...prev,
+          location,
+          lastKnownAt,
+          locationState: !location ? 'failed' : lastKnownAt ? 'skipped' : 'done',
+          contactsNotified: contacts.length,
+          contactsState: contacts.length > 0 ? 'done' : 'skipped',
+          smsHref: buildSmsHref(
+            contacts.map((c) => c.phone),
+            buildSosMessage(user?.name, location, { lastKnownAt })
+          ),
+        }
+      );
+    };
 
-    setActive({
-      location,
-      locationState: 'done',
-      contactsNotified: contacts.length,
-      contactsState: contacts.length > 0 ? 'done' : 'skipped',
-      smsHref,
+    // Live fix first, but never hold the text back more than 8 s: after that the
+    // last known fix (or none) is used, and a late live fix replaces it.
+    const live = resolveLocation().then((loc) => {
+      gotLive = true;
+      return loc;
     });
+    const first = await Promise.race([
+      live.catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), LIVE_FIX_WAIT_MS)),
+    ]);
+    if (first) {
+      publish(first);
+      return;
+    }
+    const cached = locationService.getCachedLocation();
+    publish(
+      cached ? { lat: cached.lat, lng: cached.lng, accuracy: 1000 } : null,
+      cached ? cached.at ?? Date.now() - 60 * 60_000 : undefined
+    );
+    if (!gotLive) {
+      live.then((loc) => publish(loc)).catch(() => undefined);
+    }
   }, [activateSOS, deactivateSOS, user]);
 
   // Countdown tick.
@@ -261,9 +289,11 @@ export function SOSOverlay() {
             detail={
               active.locationState === 'pending'
                 ? 'Getting a GPS fix...'
-                : location
-                  ? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)} (±${Math.round(location.accuracy)} m)`
-                  : 'Unavailable. Tell the operator where you are.'
+                : location && active.lastKnownAt
+                  ? `Last known, ${Math.max(0, Math.round((Date.now() - active.lastKnownAt) / 60_000))} min ago. Still looking...`
+                  : location
+                    ? `${location.lat.toFixed(5)}, ${location.lng.toFixed(5)} (±${Math.round(location.accuracy)} m)`
+                    : 'Unavailable. Tell the operator where you are.'
             }
           />
           <StatusRow
@@ -274,10 +304,10 @@ export function SOSOverlay() {
               active.contactsState === 'pending'
                 ? 'Waiting for location...'
                 : active.contactsState === 'done'
-                  ? `${active.contactsNotified} added to the text below`
-                  : active.contactsState === 'skipped'
-                    ? 'None saved. Pick who to text below.'
-                    : 'Could not text without a location'
+                  ? location
+                    ? `${active.contactsNotified} added to the text below`
+                    : `${active.contactsNotified} added. The text says your location is unavailable.`
+                  : 'None saved. Pick who to text below.'
             }
           />
           <li className="flex items-center gap-3 px-4 py-3.5">
@@ -305,7 +335,7 @@ export function SOSOverlay() {
               className="flex h-16 w-full items-center justify-center gap-2.5 rounded-xl bg-white text-lg font-semibold text-danger"
             >
               <MessageSquareText size={22} aria-hidden />
-              Text my location
+              {location ? 'Text my location' : 'Text my contacts'}
             </a>
           )}
           <a

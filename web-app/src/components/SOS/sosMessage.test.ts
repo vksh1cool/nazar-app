@@ -10,8 +10,23 @@ describe('SOS text message', () => {
     expect(body).toContain('https://maps.google.com/?q=25.31761,82.97391');
   });
 
-  it('falls back to a generic name', () => {
+  it('falls back to a generic name, also for the demo placeholder', () => {
     expect(buildSosMessage(undefined, here)).toContain('A Nazar user needs help.');
+    expect(buildSosMessage('Demo User', here)).toContain('A Nazar user needs help.');
+    expect(buildSosMessage('  ', here)).toContain('A Nazar user needs help.');
+  });
+
+  it('still builds a message with no location', () => {
+    const body = buildSosMessage('Asha', null);
+    expect(body).toContain('Location unavailable. Please call me.');
+    expect(body).not.toContain('maps.google.com');
+  });
+
+  it('labels a saved fix as last known, with its age', () => {
+    const at = Date.UTC(2026, 11, 3, 10, 0);
+    const body = buildSosMessage('Asha', here, { lastKnownAt: at, now: at + 25 * 60_000 });
+    expect(body).toContain('Last known location (');
+    expect(body).toContain('25 min ago): https://maps.google.com/?q=25.31761,82.97391');
   });
 
   it('builds an sms: link with cleaned recipients and an encoded body', () => {

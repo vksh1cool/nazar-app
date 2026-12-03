@@ -31,7 +31,7 @@ function useBootstrap() {
   // Demo identity until authentication is wired up.
   useEffect(() => {
     if (!user) {
-      setUser({ id: generateId(), role: 'citizen', name: 'Demo User', trustedContacts: [], points: 0 });
+      setUser({ id: generateId(), role: 'citizen', name: '', trustedContacts: [], points: 0 });
     }
   }, [user, setUser]);
 

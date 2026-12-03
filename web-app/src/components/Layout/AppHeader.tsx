@@ -10,7 +10,7 @@ const ProfileSheet = lazy(() => import('../Profile/ProfileSheet').then((m) => ({
 import { Button } from '../ui/Button';
 
 function initials(name: string | undefined): string {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  const parts = (name === 'Demo User' ? '' : name ?? '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return 'G';
   return parts
     .slice(0, 2)

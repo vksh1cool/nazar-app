@@ -43,7 +43,7 @@ class LocationService {
   private readonly pending = new Map<boolean, Promise<LocationFix>>();
   /** Demo ride: real GPS is ignored and fixes come from injectFix(). */
   private simulating = false;
-  private readonly lastKnown = new PersistentCache<Coordinates>('location', {
+  private readonly lastKnown = new PersistentCache<Coordinates & { at?: number }>('location', {
     version: 1,
     defaultTtlMs: DAY,
   });
@@ -66,9 +66,9 @@ class LocationService {
     }
   }
 
-  /** Last fix from this session, else the persisted one from a previous visit. */
-  getCachedLocation(): Coordinates | null {
-    if (this.lastFix) return { lat: this.lastFix.lat, lng: this.lastFix.lng };
+  /** Last fix from this session, else the persisted one from a previous visit. `at` is when it was taken. */
+  getCachedLocation(): (Coordinates & { at?: number }) | null {
+    if (this.lastFix) return { lat: this.lastFix.lat, lng: this.lastFix.lng, at: this.lastFix.timestamp };
     return this.lastKnown.get('last') ?? null;
   }
 
@@ -215,7 +215,7 @@ class LocationService {
     ) {
       return;
     }
-    this.lastKnown.set('last', { lat: fix.lat, lng: fix.lng });
+    this.lastKnown.set('last', { lat: fix.lat, lng: fix.lng, at: fix.timestamp });
     this.lastPersisted = fix;
   }
 
