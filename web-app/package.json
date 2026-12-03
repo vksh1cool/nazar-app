@@ -13,7 +13,8 @@
     "test:sos": "vitest run --config vitest.sos.config.ts",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,md}\"",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "size": "node scripts/size-report.mjs"
   },
   "dependencies": {
     "lucide-react": "1.73.0",
