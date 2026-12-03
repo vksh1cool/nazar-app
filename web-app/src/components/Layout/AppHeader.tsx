@@ -2,6 +2,7 @@ import { Award, Eye } from 'lucide-react';
 import { useUserStore } from '../../store/userStore';
 import { DriveModeToggle } from '../DriveMode/DriveModeToggle';
 import { SyncStatus } from './SyncStatus';
+import { DemoMenu } from '../Demo/DemoMenu';
 import { cx } from '../../utils/cx';
 
 export function AppHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
@@ -47,16 +48,7 @@ export function AppHeader({ tone = 'light' }: { tone?: 'light' | 'dark' }) {
             {user?.points ?? 0}
             <span className="sr-only">points</span>
           </span>
-          <span
-            className={cx(
-              'grid h-9 w-9 place-items-center rounded-full text-sm font-semibold',
-              dark ? 'bg-white/15 text-white' : 'bg-zinc-900 text-white'
-            )}
-            title={user?.name ?? 'Guest'}
-            aria-label={`Signed in as ${user?.name ?? 'Guest'}`}
-          >
-            {user?.name?.charAt(0).toUpperCase() ?? 'G'}
-          </span>
+          <DemoMenu dark={dark} />
         </div>
       </div>
       <SyncStatus className="pointer-events-auto mt-2 sm:hidden" />

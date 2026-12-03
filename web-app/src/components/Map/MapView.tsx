@@ -9,6 +9,7 @@ import type { Coordinates } from '../../types';
 import { useMapStore } from '../../store/mapStore';
 import { locationService } from '../../services/location.service';
 import { useReportsInView } from '../../hooks/useReportsInView';
+import { useDemoStore } from '../../store/demoStore';
 import { formatDistance } from '../../utils/geo';
 import { MAP_CONFIG } from '../../utils/constants';
 import { toast } from '../../store/toastStore';
@@ -38,6 +39,7 @@ export function MapView() {
   const setViewRadius = useMapStore((s) => s.setViewRadius);
   const setSelectedReport = useMapStore((s) => s.setSelectedReport);
   const { markers } = useReportsInView();
+  const demoRiders = useDemoStore((s) => s.riders);
 
   const locate = useCallback(
     async (announceErrors: boolean) => {
@@ -190,6 +192,19 @@ export function MapView() {
                   )}
                 </span>
               </button>
+            );
+          })}
+
+          {/* Simulated riders (jam demo) */}
+          {demoRiders.map((r) => {
+            const { x, y } = project(r);
+            return (
+              <span
+                key={r.id}
+                className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-violet-500 ring-2 ring-white transition-all duration-700"
+                style={{ left: x, top: y, zIndex: 11 }}
+                aria-hidden
+              />
             );
           })}
 

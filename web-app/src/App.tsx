@@ -8,6 +8,8 @@ import { SOSOverlay } from './components/SOS/SOSOverlay';
 import { DriveModeView } from './components/DriveMode/DriveModeView';
 import { AppHeader } from './components/Layout/AppHeader';
 import { Toaster } from './components/ui/Toaster';
+import { OfficerView } from './components/Demo/OfficerView';
+import { useDemoStore } from './store/demoStore';
 import { useMapStore, initReportsSync } from './store/mapStore';
 import { useUserStore } from './store/userStore';
 import { useSOSStore } from './store/sosStore';
@@ -48,6 +50,7 @@ function App() {
   useBootstrap();
   const driveMode = useMapStore((s) => s.driveMode);
   const sosActive = useSOSStore((s) => s.isActive);
+  const officerOpen = useDemoStore((s) => s.officerOpen);
 
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -67,6 +70,7 @@ function App() {
       </div>
 
       {!driveMode && <ReportDetailsSheet />}
+      {officerOpen && <OfficerView />}
       {sosActive && <SOSOverlay />}
       <Toaster />
     </div>
