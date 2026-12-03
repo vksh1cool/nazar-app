@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import type { Coordinates } from '../types';
 import { detectJam, JAM_RULE, type RiderSample } from '../lib/jam/detectJam';
+import { DEMO_JAM_NOTE, DEMO_JAM_REUSE_M, isDemoJam } from '../lib/jam/demoJam';
 import { getNearbyReports, useMapStore } from './mapStore';
 import { toast } from './toastStore';
 import { generateId } from '../utils/helpers';
@@ -151,16 +152,20 @@ export const useDemoStore = create<DemoState>((set, get) => ({
       const jam = detected ? null : detectJam(riders);
       if (jam) {
         detected = true;
-        const report = useMapStore.getState().addReport({
-          type: 'jam',
-          location: { ...jam.center, accuracy: JAM_RULE.radiusM },
-          imageUrl: '',
-          imageHash: '',
-          description: `Detected from ${jam.riders} riders under ${JAM_RULE.maxSpeedKmh} km/h (simulated for the demo).`,
-          // Many riders agreeing counts as community confirmation.
-          status: 'verified',
-          reportedBy,
-        });
+        // A re-run at the same spot reuses the earlier demo jam instead of stacking another.
+        const earlier = getNearbyReports(jam.center, DEMO_JAM_REUSE_M, isDemoJam)[0]?.item;
+        const report =
+          earlier ??
+          useMapStore.getState().addReport({
+            type: 'jam',
+            location: { ...jam.center, accuracy: JAM_RULE.radiusM },
+            imageUrl: '',
+            imageHash: '',
+            description: `Detected from ${jam.riders} riders under ${JAM_RULE.maxSpeedKmh} km/h ${DEMO_JAM_NOTE}.`,
+            // Many riders agreeing counts as community confirmation.
+            status: 'verified',
+            reportedBy,
+          });
         const alert: JamAlert = {
           id: generateId(),
           reportId: report.id,
